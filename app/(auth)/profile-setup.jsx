@@ -1,0 +1,310 @@
+import { MaleIcon, FemaleIcon, PeopleIcon, EyeSlashIcon, ShieldIcon, CircleUserIcon } from '../../constants/Icons';
+import CustomPopup from '../../components/ui/CustomPopup';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
+import { supabase } from '../../services/supabase';
+import useAuthStore from '../../store/authStore';
+
+const GENDER_OPTIONS = [
+  { label: 'Male', value: 'male' },
+  { label: 'Female', value: 'female' },
+  { label: 'Other', value: 'other' },
+  { label: 'Prefer not to say', value: 'not_specified' },
+];
+
+const GENDER_ICONS = {
+  male: (color) => <MaleIcon size={18} color={color} />,
+  female: (color) => <FemaleIcon size={18} color={color} />,
+  other: (color) => <PeopleIcon size={18} color={color} />,
+  not_specified: (color) => <EyeSlashIcon size={18} color={color} />,
+};
+
+export default function ProfileSetupScreen() {
+  const router = useRouter();
+  const user = useAuthStore(state => state.user);
+  const [name, setName] = useState('');
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
+  const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
+  const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+
+  const handleContinue = async () => {
+    if (!name.trim()) {
+      showPopup('warning', 'Name Required', 'Please enter your name to continue.');
+      return;
+    }
+    if (!gender) {
+      showPopup('warning', 'Gender Required', 'Please select your gender to continue.');
+      return;
+    }
+    if (age && (isNaN(Number(age)) || Number(age) < 13 || Number(age) > 120)) {
+      showPopup('warning', 'Invalid Age', 'Please enter a valid age (13-120).');
+      return;
+    }
+    if (email && !email.includes('@')) {
+      showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+
+    setLoading(true);
+    const updateData = {
+      name: name.trim(),
+      gender,
+    };
+    if (age) updateData.age = Number(age);
+    if (email.trim()) updateData.email = email.trim().toLowerCase();
+
+    const { error } = await supabase
+      .from('users')
+      .update(updateData)
+      .eq('id', user.id);
+
+    setLoading(false);
+
+    if (error) {
+      showPopup('error', 'Error', 'Something went wrong. Please try again.');
+      return;
+    }
+
+    router.push('/(auth)/location-permission');
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+
+        <View style={styles.header}>
+          <CircleUserIcon size={48} color={Colors.primary} />
+          <Text style={styles.title}>Tell us about yourself</Text>
+          <Text style={styles.subtitle}>This helps us personalize your experience</Text>
+        </View>
+
+        {/* Name */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Full Name <Text style={styles.required}>*</Text></Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your full name"
+            placeholderTextColor={Colors.textMuted}
+            value={name}
+            onChangeText={setName}
+            autoCapitalize="words"
+          />
+        </View>
+
+        {/* Gender */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Gender <Text style={styles.required}>*</Text></Text>
+          <View style={styles.genderGrid}>
+            {GENDER_OPTIONS.map((option) => (
+              <TouchableOpacity
+                key={option.value}
+                style={[
+                  styles.genderOption,
+                  gender === option.value && styles.genderOptionActive,
+                ]}
+                onPress={() => setGender(option.value)}
+              >
+                {GENDER_ICONS[option.value](gender === option.value ? Colors.primary : Colors.textSecondary)}
+                <Text style={[
+                  styles.genderText,
+                  gender === option.value && styles.genderTextActive,
+                ]}>{option.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          <View style={styles.privacyNotice}>
+            <ShieldIcon size={16} color={Colors.primary} />
+            <Text style={styles.privacyText}>We take your privacy and security seriously. Your personal information is safe with us.</Text>
+          </View>
+        </View>
+
+        {/* Age */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Age <Text style={styles.optional}>(optional)</Text></Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Enter your age"
+            placeholderTextColor={Colors.textMuted}
+            value={age}
+            onChangeText={setAge}
+            keyboardType="number-pad"
+            maxLength={3}
+          />
+        </View>
+
+        {/* Email */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Email <Text style={styles.optional}>(optional)</Text></Text>
+          <TextInput
+            style={styles.input}
+            placeholder="your@email.com"
+            placeholderTextColor={Colors.textMuted}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+          />
+          <Text style={styles.helperText}>We'll send booking confirmations here</Text>
+        </View>
+
+        {/* Continue Button */}
+        <TouchableOpacity
+          style={[styles.continueButton, loading && styles.continueButtonDisabled]}
+          onPress={handleContinue}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={Colors.white} />
+          ) : (
+            <Text style={styles.continueButtonText}>Continue →</Text>
+          )}
+        </TouchableOpacity>
+
+      </ScrollView>
+      <CustomPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        onClose={closePopup}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scrollContent: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.xxl,
+  },
+  header: {
+    alignItems: 'center',
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.xl,
+  },
+  headerIcon: {
+    fontSize: 48,
+    marginBottom: Spacing.md,
+  },
+  title: {
+    fontSize: FontSize.xxl,
+    fontWeight: FontWeight.bold,
+    color: Colors.textPrimary,
+    marginBottom: Spacing.xs,
+  },
+  subtitle: {
+    fontSize: FontSize.md,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+  inputGroup: {
+    marginBottom: Spacing.lg,
+  },
+  label: {
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.semibold,
+    color: Colors.textPrimary,
+    marginBottom: Spacing.sm,
+  },
+  required: {
+    color: Colors.error,
+  },
+  optional: {
+    color: Colors.textMuted,
+    fontWeight: FontWeight.regular,
+    fontSize: FontSize.sm,
+  },
+  input: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    fontSize: FontSize.md,
+    color: Colors.textPrimary,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+  },
+  helperText: {
+    fontSize: FontSize.xs,
+    color: Colors.textMuted,
+    marginTop: Spacing.xs,
+    marginLeft: Spacing.xs,
+  },
+  genderGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.sm,
+  },
+  genderOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.full,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
+  genderOptionActive: {
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primaryLight,
+  },
+  genderIcon: {
+    fontSize: 18,
+  },
+  genderText: {
+    fontSize: FontSize.sm,
+    color: Colors.textSecondary,
+    fontWeight: FontWeight.medium,
+  },
+  genderTextActive: {
+    color: Colors.primary,
+    fontWeight: FontWeight.semibold,
+  },
+  privacyNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginTop: Spacing.sm,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: Radius.md,
+    padding: Spacing.sm,
+  },
+  privacyIcon: {
+    fontSize: 16,
+  },
+  privacyText: {
+    fontSize: FontSize.xs,
+    color: Colors.primary,
+    flex: 1,
+    lineHeight: 18,
+  },
+  continueButton: {
+    width: '100%',
+    backgroundColor: Colors.primary,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.full,
+    alignItems: 'center',
+    marginTop: Spacing.md,
+  },
+  continueButtonDisabled: {
+    backgroundColor: Colors.textMuted,
+  },
+  continueButtonText: {
+    color: Colors.white,
+    fontSize: FontSize.lg,
+    fontWeight: FontWeight.semibold,
+  },
+});

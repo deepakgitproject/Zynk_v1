@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "568824013166",
+    "project_id": "zynkly-f05e3",
+    "storage_bucket": "zynkly-f05e3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:568824013166:android:0c8d8ac177db0da1ea217f",
+        "android_client_info": {
+          "package_name": "com.zynkly.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAIoWZ2NmWRGVsew59WOyIbsRo4VVEik88"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
