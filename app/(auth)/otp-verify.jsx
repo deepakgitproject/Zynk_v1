@@ -6,13 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState, useRef, useEffect } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
 import { verifyOTP, sendOTP, createUserProfile } from '../../services/authService';
-// import { registerForPushNotifications } from '../../services/notificationService';
 import useAuthStore from '../../store/authStore';
 import { supabase } from '../../services/supabase';
 
 export default function OtpVerifyScreen() {
   const router = useRouter();
-  const { phone } = useLocalSearchParams();
+  const { email } = useLocalSearchParams();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [loading, setLoading] = useState(false);
   const [resendTimer, setResendTimer] = useState(30);
@@ -41,11 +40,11 @@ export default function OtpVerifyScreen() {
     setResendTimer(30);
     setOtp(['', '', '', '', '', '']);
 
-    const result = await sendOTP(phone);
+    const result = await sendOTP(email);
     if (result.success) {
-      showPopup('success', 'OTP Sent', 'A new OTP has been sent to your number.');
+      showPopup('success', 'Code Sent', 'A new verification code has been sent to your email.');
     } else {
-      showPopup('error', 'Error', result.error || 'Failed to resend OTP. Try again.');
+      showPopup('error', 'Error', result.error || 'Failed to resend code. Try again.');
     }
   };
 
@@ -67,12 +66,12 @@ export default function OtpVerifyScreen() {
   const handleVerify = async () => {
     const enteredOtp = otp.join('');
     if (enteredOtp.length < 6) {
-      showPopup('warning', 'Invalid OTP', 'Please enter the complete 6-digit OTP.');
+      showPopup('warning', 'Invalid Code', 'Please enter the complete 6-digit verification code.');
       return;
     }
 
     setLoading(true);
-    const result = await verifyOTP(phone, enteredOtp);
+    const result = await verifyOTP(email, enteredOtp);
     setLoading(false);
 
     if (result.success) {
@@ -80,26 +79,15 @@ export default function OtpVerifyScreen() {
       setUser(user);
 
       // Create user profile if new user
-      await createUserProfile(user.id, phone);
+      await createUserProfile(user.id, email);
 
-      // Register for push notifications
-      // await registerForPushNotifications(user.id);
-        // Register for push notifications (lazy load to avoid Expo Go crash)
-
-
-
-        //experiemnts
+      // Register for push notifications (lazy load to avoid Expo Go crash)
       try {
         const { registerForPushNotifications } = await import('../../services/notificationService');
         await registerForPushNotifications(user.id);
       } catch (e) {
-        console.log('Push notifications not available:', e.message);
+        // Push notifications not available in Expo Go
       }
-
-
-      //till this line 
-
-
 
       // Check if user has filled profile (name exists)
       const { data: profile } = await supabase
@@ -116,7 +104,7 @@ export default function OtpVerifyScreen() {
         router.push('/(auth)/profile-setup');
       }
     } else {
-      showPopup('error', 'Invalid OTP', result.error || 'OTP is incorrect. Please try again.');
+      showPopup('error', 'Invalid Code', result.error || 'Verification code is incorrect. Please try again.');
     }
   };
 
@@ -139,9 +127,9 @@ export default function OtpVerifyScreen() {
           <LockIcon size={36} color={Colors.primary} />
         </View>
 
-        <Text style={styles.title}>Verify your number</Text>
+        <Text style={styles.title}>Verify your email</Text>
         <Text style={styles.subtitle}>
-          We sent a 6-digit OTP to {phone}
+          We sent a 6-digit code to{'\n'}{email}
         </Text>
 
         <View style={styles.otpContainer}>
@@ -161,7 +149,7 @@ export default function OtpVerifyScreen() {
         </View>
 
         {/* Expiry notice */}
-        <Text style={styles.expiryText}>OTP expires in 1 minute</Text>
+        <Text style={styles.expiryText}>Code expires in 10 minutes</Text>
 
         {/* Resend with timer */}
         <TouchableOpacity
@@ -171,8 +159,8 @@ export default function OtpVerifyScreen() {
         >
           <Text style={styles.resendText}>
             {canResend
-              ? "Didn't receive OTP? "
-              : `Resend OTP in ${resendTimer}s`
+              ? "Didn't receive the code? "
+              : `Resend code in ${resendTimer}s`
             }
             {canResend && <Text style={styles.resendLink}>Resend</Text>}
           </Text>
@@ -186,9 +174,12 @@ export default function OtpVerifyScreen() {
           {loading ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
-            <Text style={styles.verifyButtonText}>Verify & Continue →</Text>
+            <Text style={styles.verifyButtonText}>Verify & Continue</Text>
           )}
         </TouchableOpacity>
+
+        {/* Check spam note */}
+        <Text style={styles.spamNote}>Check your spam/junk folder if you don't see the email</Text>
 
       </View>
       <CustomPopup
@@ -231,9 +222,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: Spacing.lg,
-  },
-  icon: {
-    fontSize: 36,
   },
   title: {
     fontSize: FontSize.xxl,
@@ -297,5 +285,11 @@ const styles = StyleSheet.create({
     color: Colors.white,
     fontSize: FontSize.lg,
     fontWeight: FontWeight.semibold,
+  },
+  spamNote: {
+    fontSize: FontSize.xs,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: Spacing.md,
   },
 });

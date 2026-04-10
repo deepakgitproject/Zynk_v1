@@ -1,38 +1,107 @@
+import { makeRedirectUri } from 'expo-auth-session';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
-import { sendOTP } from '../../services/authService';
+import { sendOTP, getGoogleOAuthUrl } from '../../services/authService';
+import { supabase } from '../../services/supabase';
 import { ShieldIcon } from '../../constants/Icons';
 import CustomPopup from '../../components/ui/CustomPopup';
+import * as WebBrowser from 'expo-web-browser';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
 
+  const validateEmail = (email) => {
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return regex.test(email);
+  };
+
   const handleSendOTP = async () => {
-    if (phone.length < 10) {
-      showPopup('warning', 'Invalid Number', 'Please enter a valid 10-digit phone number.');
+    if (!email.trim()) {
+      showPopup('warning', 'Email Required', 'Please enter your email address.');
       return;
     }
+    if (!validateEmail(email.trim())) {
+      showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+
     setLoading(true);
-    const fullPhone = '+91' + phone;
-    const result = await sendOTP(fullPhone);
+    const result = await sendOTP(email.trim().toLowerCase());
     setLoading(false);
 
     if (result.success) {
       router.push({
         pathname: '/(auth)/otp-verify',
-        params: { phone: fullPhone },
+        params: { email: email.trim().toLowerCase() },
       });
     } else {
       showPopup('error', 'OTP Failed', result.error || 'Failed to send OTP. Please try again.');
     }
+  };
+
+  const handleGoogleSignIn = async () => {
+    try {
+      setLoading(true);
+      const redirectUrl = makeRedirectUri({ scheme: 'zynkly', path: 'auth/callback' });
+      const result = await getGoogleOAuthUrl(redirectUrl);
+      if (!result.success) {
+        showPopup('error', 'Error', result.error || 'Failed to start Google sign-in.');
+        setLoading(false);
+        return;
+      }
+
+      const authResult = await WebBrowser.openAuthSessionAsync(
+        result.url,
+        redirectUrl
+      );
+
+      if (authResult.type === 'success' && authResult.url) {
+        const url = authResult.url;
+        const params = new URLSearchParams(url.split('#')[1] || url.split('?')[1] || '');
+        const accessToken = params.get('access_token');
+        const refreshToken = params.get('refresh_token');
+
+        if (accessToken) {
+          const { data, error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+
+          if (error) {
+            showPopup('error', 'Error', 'Failed to complete sign-in. Please try again.');
+          } else {
+            const user = data.user;
+
+            await supabase
+              .from('users')
+              .upsert([{ id: user.id, email: user.email }], { onConflict: 'id' });
+
+            const { data: profile } = await supabase
+              .from('users')
+              .select('name')
+              .eq('id', user.id)
+              .single();
+
+            if (profile?.name) {
+              router.replace('/(customer)/home');
+            } else {
+              router.push('/(auth)/profile-setup');
+            }
+          }
+        }
+      }
+    } catch (error) {
+      showPopup('error', 'Error', 'Google sign-in failed. Please try again.');
+    }
+    setLoading(false);
   };
 
   return (
@@ -43,24 +112,17 @@ export default function LoginScreen() {
         <Text style={styles.brandName}>ZYNKLY</Text>
         <Text style={styles.tagline}>Reliable cleaning at your fingertips</Text>
 
-        
-
-        <Text style={styles.label}>Phone Number</Text>
-        <View style={styles.phoneInputContainer}>
-          <View style={styles.countryCode}>
-            <Text style={styles.flag}>IN</Text>
-            <Text style={styles.code}>+91</Text>
-          </View>
-          <TextInput
-            style={styles.phoneInput}
-            placeholder="000-000-0000"
-            placeholderTextColor={Colors.textMuted}
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={setPhone}
-            maxLength={10}
-          />
-        </View>
+        <Text style={styles.label}>Email Address</Text>
+        <TextInput
+          style={styles.emailInput}
+          placeholder="your@email.com"
+          placeholderTextColor={Colors.textMuted}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={email}
+          onChangeText={setEmail}
+        />
 
         <TouchableOpacity
           style={[styles.otpButton, loading && styles.otpButtonDisabled]}
@@ -70,7 +132,7 @@ export default function LoginScreen() {
           {loading ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
-            <Text style={styles.otpButtonText}>Send OTP →</Text>
+            <Text style={styles.otpButtonText}>Send Verification Code</Text>
           )}
         </TouchableOpacity>
 
@@ -81,14 +143,19 @@ export default function LoginScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.googleButton}
-          onPress={() => showPopup('coming', 'Coming Soon', 'Google sign-in will be available soon!')}
+          style={[styles.googleButton, loading && { opacity: 0.6 }]}
+          onPress={() => {
+            if (__DEV__) {
+              showPopup('info', 'Dev Mode', 'Google sign-in works in the installed app only. Use email OTP for testing.');
+            } else {
+              handleGoogleSignIn();
+            }
+          }}
+          disabled={loading}
         >
           <Text style={styles.googleIcon}>G</Text>
           <Text style={styles.googleText}>Google</Text>
         </TouchableOpacity>
-
-        
 
       </View>
 
@@ -98,6 +165,7 @@ export default function LoginScreen() {
         {' '}&{' '}
         <Text style={styles.termsLink}>PRIVACY POLICY</Text>
       </Text>
+
       <CustomPopup
         visible={popup.visible}
         type={popup.type}
@@ -107,7 +175,6 @@ export default function LoginScreen() {
       />
 
     </SafeAreaView>
-    
   );
 }
 
@@ -126,16 +193,12 @@ const styles = StyleSheet.create({
     padding: Spacing.xl,
     alignItems: 'center',
   },
-  logoIcon: {
-    fontSize: 28,
-    color: Colors.primary,
-    marginBottom: Spacing.xs,
-  },
   brandName: {
     fontSize: FontSize.xxl,
     fontWeight: FontWeight.extrabold,
     color: Colors.secondary,
     letterSpacing: 2,
+    marginTop: Spacing.sm,
   },
   tagline: {
     fontSize: FontSize.sm,
@@ -150,38 +213,17 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     marginBottom: Spacing.sm,
   },
-  phoneInputContainer: {
-    flexDirection: 'row',
+  emailInput: {
     width: '100%',
-    borderRadius: Radius.full,
     backgroundColor: Colors.background,
-    overflow: 'hidden',
-    marginBottom: Spacing.md,
-  },
-  countryCode: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: Spacing.md,
-    gap: Spacing.xs,
-    borderRightWidth: 1,
-    borderRightColor: Colors.border,
-  },
-  flag: {
-    fontSize: FontSize.sm,
-    fontWeight: FontWeight.bold,
-    color: Colors.primary,
-  },
-  code: {
-    fontSize: FontSize.md,
-    color: Colors.textPrimary,
-    fontWeight: FontWeight.medium,
-  },
-  phoneInput: {
-    flex: 1,
+    borderRadius: Radius.full,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.md,
     fontSize: FontSize.md,
     color: Colors.textPrimary,
+    marginBottom: Spacing.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
   },
   otpButton: {
     width: '100%',
@@ -225,7 +267,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.border,
     gap: Spacing.sm,
-    marginBottom: Spacing.lg,
   },
   googleIcon: {
     fontSize: FontSize.lg,
@@ -236,14 +277,6 @@ const styles = StyleSheet.create({
     fontSize: FontSize.md,
     color: Colors.textPrimary,
     fontWeight: FontWeight.medium,
-  },
-  signupText: {
-    fontSize: FontSize.sm,
-    color: Colors.textSecondary,
-  },
-  signupLink: {
-    color: Colors.primary,
-    fontWeight: FontWeight.semibold,
   },
   terms: {
     fontSize: FontSize.xs,

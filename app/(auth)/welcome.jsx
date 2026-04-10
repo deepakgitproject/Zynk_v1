@@ -43,7 +43,7 @@ export default function WelcomeScreen() {
           style={styles.secondaryButton}
           onPress={() => router.push('/(auth)/login')}
         >
-          <Text style={styles.secondaryButtonText}>Login with Phone Number</Text>
+          <Text style={styles.secondaryButtonText}>Login with Gmail</Text>
         </TouchableOpacity>
       </View>
 

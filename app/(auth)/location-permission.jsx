@@ -13,7 +13,7 @@ export default function LocationPermissionScreen() {
       // For now just navigate to home
       router.replace('/(customer)/home');
     } catch (error) {
-      console.log(error);
+      console.log('Notification load error:', e);
     }
   };
 

@@ -166,8 +166,7 @@ const filteredServices = services.filter(s => {
         <View style={styles.heroBanner}>
           <View style={styles.heroContent}>
             <View style={styles.heroTextSide}>
-              <Text style={styles.heroGreeting}>Hi, {user?.user_metadata?.name?.split(' ')[0] || 'there'} 👋</Text>
-              <Text style={styles.heroTitle}>Book a cleaner.{'\n'}Right now.</Text>
+              <Text style={styles.heroTitle}>Book House Help{'\n'}Right now.</Text>
               <Text style={styles.heroSubtitle}>Professional services at your doorstep</Text>
             </View>
             <View style={styles.heroIconSide}>
@@ -297,23 +296,27 @@ const filteredServices = services.filter(s => {
                         <Text style={styles.popularText}>POPULAR</Text>
                       </View>
                     )}
+                    {service.estimated_time && (
+                      <View style={styles.timeBadgeCorner}>
+                        <Text style={styles.timeBadgeCornerText}>{service.estimated_time}</Text>
+                      </View>
+                    )}
                   </View>
                   <View style={styles.serviceCardContent}>
+                    <Text style={styles.servicePrice}>₹{service.price}</Text>
                     <Text style={styles.serviceName}>{service.name}</Text>
-                    <View style={styles.serviceMetaRow}>
-                      <Text style={styles.servicePrice}>₹{service.price}</Text>
-                      {service.estimated_time && (
-                        <View style={styles.timeBadge}>
-                          <Text style={styles.timeBadgeText}>{service.estimated_time}</Text>
-                        </View>
-                      )}
-                    </View>
                   </View>
                 </TouchableOpacity>
               ))}
             </View>
           )}
 
+        </View>
+
+        {/* Watermark */}
+        <View style={styles.watermark}>
+          <Text style={styles.watermarkText}>ZYNKLY</Text>
+          <Text style={styles.watermarkSub}>Made with care in India</Text>
         </View>
 
       </ScrollView>
@@ -396,21 +399,18 @@ const styles = StyleSheet.create({
   serviceCardContent: {
     padding: Spacing.sm,
   },
-  serviceMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  timeBadge: {
-    backgroundColor: Colors.primaryLight,
+  timeBadgeCorner: {
+    position: 'absolute',
+    top: Spacing.sm,
+    right: Spacing.sm,
+    backgroundColor: 'rgba(0,0,0,0.6)',
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: Radius.full,
   },
-  timeBadgeText: {
+  timeBadgeCornerText: {
     fontSize: 10,
-    color: Colors.primary,
+    color: '#FFFFFF',
     fontWeight: FontWeight.semibold,
   },
   header: {
@@ -672,11 +672,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroGreeting: {
-    fontSize: FontSize.md,
-    color: 'rgba(255,255,255,0.8)',
-    marginBottom: Spacing.xs,
-  },
   heroStats: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -703,5 +698,23 @@ const styles = StyleSheet.create({
     width: 1,
     height: 24,
     backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  watermark: {
+    alignItems: 'center',
+    paddingVertical: Spacing.xxs,
+    paddingBottom: 0.1,
+  },
+  watermarkText: {
+    fontSize: 28,
+    fontWeight: FontWeight.extrabold,
+    color: Colors.border,
+    letterSpacing: 4,
+    opacity: 2.5,
+  },
+  watermarkSub: {
+    fontSize: FontSize.xs,
+    color: Colors.border,
+    marginTop: 2,
+    opacity: 0,
   },
 });

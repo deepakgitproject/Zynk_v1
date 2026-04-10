@@ -17,13 +17,17 @@
       "supportsTablet": false
     },
     "android": {
+      "softwareKeyboardLayoutMode": "pan",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D7A6B"
       },
       "package": "com.zynkly.app",
       "googleServicesFile": "./google-services.json",
-      "permissions": ["VIBRATE", "RECEIVE_BOOT_COMPLETED"]
+      "permissions": [
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -34,7 +38,8 @@
           "icon": "./assets/icon.png",
           "color": "#0D7A6B"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "router": {},

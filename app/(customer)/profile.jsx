@@ -122,8 +122,8 @@ const closePopup = () => {
       Alert.alert('Name Required', 'Please enter your name');
       return;
     }
-    if (editProfile.age && (isNaN(Number(editProfile.age)) || Number(editProfile.age) < 13 || Number(editProfile.age) > 120)) {
-      Alert.alert('Invalid Age', 'Please enter a valid age (13-120)');
+    if (editProfile.age && (isNaN(Number(editProfile.age)) || Number(editProfile.age) < 18 || Number(editProfile.age) > 120)) {
+      showPopup('warning', 'Invalid Age', 'You must be between 18 and 120 years old.');
       return;
     }
     if (editProfile.email && !editProfile.email.includes('@')) {
@@ -242,7 +242,7 @@ const closePopup = () => {
             </View>
           </TouchableOpacity>
           <Text style={styles.profileName}>{profile.name || 'Zynkly User'}</Text>
-          <Text style={styles.profilePhone}>{formatPhone(user?.phone)}</Text>
+          <Text style={styles.profilePhone}>{user?.email || ''}</Text>
           <View style={styles.memberBadge}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <StarIcon size={13} color="#FFFFFF" />

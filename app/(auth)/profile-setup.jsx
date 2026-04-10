@@ -28,7 +28,7 @@ export default function ProfileSetupScreen() {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
-  const [email, setEmail] = useState('');
+  // const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
@@ -43,14 +43,14 @@ export default function ProfileSetupScreen() {
       showPopup('warning', 'Gender Required', 'Please select your gender to continue.');
       return;
     }
-    if (age && (isNaN(Number(age)) || Number(age) < 13 || Number(age) > 120)) {
-      showPopup('warning', 'Invalid Age', 'Please enter a valid age (13-120).');
+    if (age && (isNaN(Number(age)) || Number(age) < 18 || Number(age) > 120)) {
+      showPopup('warning', 'Invalid Age', 'You must be between 18 and 120 years old.');
       return;
     }
-    if (email && !email.includes('@')) {
-      showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
-      return;
-    }
+    // if (email && !email.includes('@')) {
+    //   showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
+    //   return;
+    // }
 
     setLoading(true);
     const updateData = {
@@ -58,7 +58,7 @@ export default function ProfileSetupScreen() {
       gender,
     };
     if (age) updateData.age = Number(age);
-    if (email.trim()) updateData.email = email.trim().toLowerCase();
+    // if (email.trim()) updateData.email = email.trim().toLowerCase();
 
     const { error } = await supabase
       .from('users')
@@ -139,7 +139,7 @@ export default function ProfileSetupScreen() {
           />
         </View>
 
-        {/* Email */}
+        {/* Email
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Email <Text style={styles.optional}>(optional)</Text></Text>
           <TextInput
@@ -152,7 +152,7 @@ export default function ProfileSetupScreen() {
             autoCapitalize="none"
           />
           <Text style={styles.helperText}>We'll send booking confirmations here</Text>
-        </View>
+        </View> */}
 
         {/* Continue Button */}
         <TouchableOpacity

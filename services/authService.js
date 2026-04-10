@@ -1,10 +1,10 @@
 import { supabase } from './supabase';
 
-// Send OTP to phone number
-export const sendOTP = async (phone) => {
+// Send OTP to email (Magic Link / Email OTP)
+export const sendOTP = async (email) => {
   try {
     const { data, error } = await supabase.auth.signInWithOtp({
-      phone: phone,
+      email: email,
     });
     if (error) throw error;
     return { success: true, data };
@@ -13,13 +13,13 @@ export const sendOTP = async (phone) => {
   }
 };
 
-// Verify OTP
-export const verifyOTP = async (phone, token) => {
+// Verify Email OTP
+export const verifyOTP = async (email, token) => {
   try {
     const { data, error } = await supabase.auth.verifyOtp({
-      phone: phone,
+      email: email,
       token: token,
-      type: 'sms',
+      type: 'email',
     });
     if (error) throw error;
     return { success: true, data };
@@ -51,14 +51,32 @@ export const getCurrentUser = async () => {
 };
 
 // Create user profile in users table
-export const createUserProfile = async (userId, phone) => {
+export const createUserProfile = async (userId, email) => {
   try {
     const { data, error } = await supabase
       .from('users')
-      .upsert([{ id: userId, phone: phone }], { onConflict: 'id' })
+      .upsert([{ id: userId, email: email }], { onConflict: 'id' })
       .select();
     if (error) throw error;
     return { success: true, data };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+// Google Sign In — returns the URL to open in browser
+// Google Sign In — returns the URL to open in browser
+export const getGoogleOAuthUrl = async (redirectUrl) => {
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: redirectUrl,
+        skipBrowserRedirect: true,
+      },
+    });
+    if (error) throw error;
+    return { success: true, url: data.url };
   } catch (error) {
     return { success: false, error: error.message };
   }

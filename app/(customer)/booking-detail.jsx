@@ -87,7 +87,7 @@ export default function BookingDetailScreen() {
         {/* Status Banner */}
         <View style={[styles.statusBanner, { backgroundColor: statusStyle.bg }]}>
           <Text style={[styles.statusText, { color: statusStyle.color }]}>
-            {booking.status}
+            {booking.status.replace('_', ' ')}
           </Text>
           <Text style={[styles.bookingIdText, { color: statusStyle.color }]}>
             #{booking.id.slice(0, 8).toUpperCase()}

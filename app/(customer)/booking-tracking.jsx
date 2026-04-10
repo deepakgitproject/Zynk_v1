@@ -167,7 +167,7 @@ export default function BookingTrackingScreen() {
             <CalendarCheckIcon size={16} color={Colors.textSecondary} />
             <Text style={styles.infoLabel}>Status</Text>
             <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>{booking?.status}</Text>
+              <Text style={styles.statusText}>{booking?.status?.replace('_', ' ')}</Text>
             </View>
           </View>
         </View>

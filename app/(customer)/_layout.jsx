@@ -1,7 +1,8 @@
 import { Tabs } from 'expo-router';
 import { Colors } from '../../constants/theme';
-import { HouseIcon, CalendarCheckIcon, LocationDotIcon, CircleUserIcon } from '../../constants/Icons';
-
+import { View, Text } from 'react-native';
+import { HouseIcon, CartIcon, LocationDotIcon, CircleUserIcon } from '../../constants/Icons';
+import useCartStore from '../../store/cartStore';
 export default function CustomerLayout() {
   return (
     <Tabs
@@ -34,10 +35,31 @@ export default function CustomerLayout() {
       <Tabs.Screen
         name="cart"
         options={{
-          title: 'Bookings',
-          tabBarIcon: ({ color }) => (
-            <CalendarCheckIcon size={28} color={color} />
-          ),
+          title: 'Cart',
+          tabBarIcon: ({ color }) => {
+            const itemCount = useCartStore.getState().items.length;
+            return (
+              <View style={{ position: 'relative' }}>
+                <CartIcon size={28} color={color} />
+                {itemCount > 0 && (
+                  <View style={{
+                    position: 'absolute',
+                    top: -4,
+                    right: -8,
+                    backgroundColor: '#EF4444',
+                    borderRadius: 10,
+                    minWidth: 18,
+                    height: 18,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                  }}>
+                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{itemCount}</Text>
+                  </View>
+                )}
+              </View>
+            );
+          },
         }}
       />
       <Tabs.Screen

@@ -8,7 +8,14 @@ import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../con
 import useAuthStore from '../../store/authStore';
 import useBookingStore from '../../store/bookingStore';
 
-const FILTERS = ['All', 'PENDING', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'];
+const FILTERS = [
+  { label: 'All', value: 'All' },
+  { label: 'Pending', value: 'PENDING' },
+  { label: 'Assigned', value: 'ASSIGNED' },
+  { label: 'In Progress', value: 'IN_PROGRESS' },
+  { label: 'Completed', value: 'COMPLETED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+];
 
 export default function BookingHistoryScreen() {
   const router = useRouter();
@@ -78,17 +85,17 @@ export default function BookingHistoryScreen() {
       >
         {FILTERS.map((filter) => (
           <TouchableOpacity
-            key={filter}
+            key={filter.value}
             style={[
               styles.filterTab,
-              activeFilter === filter && styles.filterTabActive,
+              activeFilter === filter.value && styles.filterTabActive,
             ]}
-            onPress={() => setActiveFilter(filter)}
+            onPress={() => setActiveFilter(filter.value)}
           >
             <Text style={[
               styles.filterText,
-              activeFilter === filter && styles.filterTextActive,
-            ]}>{filter}</Text>
+              activeFilter === filter.value && styles.filterTextActive,
+            ]}>{filter.label}</Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -129,7 +136,7 @@ export default function BookingHistoryScreen() {
                     <Text style={[
                       styles.statusText,
                       { color: statusStyle.color }
-                    ]}>{booking.status}</Text>
+                    ]}>{booking.status.replace('_', ' ')}</Text>
                   </View>
 
                   {/* Service Row */}
