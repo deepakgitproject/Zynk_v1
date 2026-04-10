@@ -54,8 +54,9 @@ export default function CheckoutScreen() {
       amount: grandTotal * 100, // Razorpay takes amount in paise
       name: 'Zynkly',
       prefill: {
+        email: user?.email || '',
         contact: user?.phone || '',
-        name: user?.user_metadata?.name || '',
+        name: user?.user_metadata?.name || user?.email || '',
       },
       theme: { color: Colors.primary },
     };

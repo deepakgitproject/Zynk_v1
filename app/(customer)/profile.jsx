@@ -119,7 +119,7 @@ const closePopup = () => {
 
   const handleSaveProfile = async () => {
     if (!editProfile.name.trim()) {
-      Alert.alert('Name Required', 'Please enter your name');
+      showPopup('warning', 'Name Required', 'Please enter your name.');
       return;
     }
     if (editProfile.age && (isNaN(Number(editProfile.age)) || Number(editProfile.age) < 18 || Number(editProfile.age) > 120)) {
@@ -127,7 +127,7 @@ const closePopup = () => {
       return;
     }
     if (editProfile.email && !editProfile.email.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address');
+      showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
       return;
     }
 
@@ -147,7 +147,7 @@ const closePopup = () => {
     setSaving(false);
 
     if (error) {
-      Alert.alert('Error', 'Failed to save. Please try again.');
+      showPopup('error', 'Error', 'Failed to save. Please try again.');
       return;
     }
 
@@ -175,7 +175,7 @@ const closePopup = () => {
     if (result.success) {
       setAvatarUrl(result.url);
     } else if (result.error !== 'Cancelled') {
-      Alert.alert('Error', result.error);
+      showPopup('error', 'Error', result.error);
     }
     setUploading(false);
   };

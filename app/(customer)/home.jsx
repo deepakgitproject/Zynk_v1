@@ -1,4 +1,5 @@
-import { LocationDotIcon, BellIcon, SearchIcon, HouseIcon } from '../../constants/Icons';
+import CustomPopup from '../../components/ui/CustomPopup';
+import { LocationDotIcon, BellIcon, SearchIcon, HouseIcon, RocketIcon } from '../../constants/Icons';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,6 +23,9 @@ export default function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
+  const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
+  const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -151,7 +155,7 @@ const filteredServices = services.filter(s => {
             </Text>
             <TouchableOpacity
               style={styles.notifyMeBtn}
-              onPress={() => alert('We\'ll notify you when we launch in your area!')}
+              onPress={() => showPopup('info', 'Notify Me', 'We\'ll notify you when Zynkly launches in your area!')}
             >
               <BellIcon size={16} color="#FFFFFF" />
               <Text style={styles.notifyMeText}>Notify me when available</Text>
@@ -308,6 +312,16 @@ const filteredServices = services.filter(s => {
                   </View>
                 </TouchableOpacity>
               ))}
+              {/* Coming Soon card when services are odd */}
+              {filteredServices.length % 2 !== 0 && (
+                <View style={[styles.serviceCard, styles.comingSoonCard]}>
+                  <View style={styles.comingSoonContent}>
+                    <RocketIcon size={32} color={Colors.primary} />
+                    <Text style={styles.comingSoonTitle}>More Coming Soon</Text>
+                    <Text style={styles.comingSoonSub}>New services on the way!</Text>
+                  </View>
+                </View>
+              )}
             </View>
           )}
 
@@ -333,6 +347,13 @@ const filteredServices = services.filter(s => {
       onDelete={(id) => removeAddress(user.id, id)}
       onMakeDefault={(id) => makeDefault(user.id, id)}
     />
+    <CustomPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        onClose={closePopup}
+      />
 
   </SafeAreaView>
   );
@@ -716,5 +737,27 @@ const styles = StyleSheet.create({
     color: Colors.border,
     marginTop: 2,
     opacity: 0,
+  },
+  comingSoonCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderStyle: 'dashed',
+    backgroundColor: Colors.primaryLight,
+  },
+  comingSoonContent: {
+    alignItems: 'center',
+    paddingVertical: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  comingSoonTitle: {
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.bold,
+    color: Colors.primary,
+  },
+  comingSoonSub: {
+    fontSize: FontSize.xs,
+    color: Colors.textMuted,
   },
 });

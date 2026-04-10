@@ -85,7 +85,7 @@ export default function ReviewScreen() {
             <View style={styles.starsRow}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <TouchableOpacity key={star} onPress={() => setRating(star)}>
-                  <Text style={[styles.star, star <= rating ? styles.starFilled : styles.starEmpty]}>★</Text>
+                  <StarIcon size={44} color={star <= rating ? Colors.primary : Colors.border} />
                 </TouchableOpacity>
               ))}
             </View>

@@ -31,7 +31,7 @@ export default function RootLayout() {
           // Cleaner assigned
           if (updated.cleaner_id && !old.cleaner_id) {
             sendLocalNotification(
-              'Cleaner Assigned! 🧹',
+              'Cleaner Assigned!',
               'A cleaner has been assigned to your booking. Check the tracking page for details.'
             );
           }
@@ -40,8 +40,8 @@ export default function RootLayout() {
           if (updated.status !== old.status) {
             const messages = {
               ASSIGNED: 'Your booking has been assigned to a cleaner.',
-              IN_PROGRESS: 'Your cleaner has started working! 🏠',
-              COMPLETED: 'Your cleaning is complete! Please leave a review. ⭐',
+              IN_PROGRESS: 'Your cleaner has started working!',
+              COMPLETED: 'Your cleaning is complete! Please leave a review.',
               CANCELLED: 'Your booking has been cancelled.',
             };
             const msg = messages[updated.status];

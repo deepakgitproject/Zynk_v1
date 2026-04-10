@@ -31,11 +31,12 @@ export const saveAddress = async (userId, address) => {
   return { success: true, data };
 };
 
-export const deleteAddress = async (addressId) => {
+export const deleteAddress = async (userId, addressId) => {
   const { error } = await supabase
     .from('addresses')
     .delete()
-    .eq('id', addressId);
+    .eq('id', addressId)
+    .eq('user_id', userId);
 
   if (error) return { success: false, error: error.message };
   return { success: true };
