@@ -118,6 +118,46 @@ const filteredServices = services.filter(s => {
     }
     setLoading(false);
   };
+  const handleNotifyMe = async () => {
+    // Must have an address with pincode to join waitlist
+    if (!selectedAddress?.pincode) {
+      showPopup('warning', 'Address Needed', 'Please select an address first so we know where to notify you.');
+      return;
+    }
+
+    if (!user?.id) {
+      showPopup('warning', 'Login Required', 'Please login to join the waitlist.');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('waitlist')
+        .insert({
+          user_id: user.id,
+          email: user.email || null,
+          phone: user.phone || null,
+          pincode: selectedAddress.pincode,
+          full_address: selectedAddress.full_address || null,
+        });
+
+      if (error) {
+        // Check if it's a duplicate (user already on waitlist for this pincode)
+        if (error.code === '23505') {
+          showPopup('info', 'Already on Waitlist', 'You\'re already on the waitlist for this area. We\'ll notify you as soon as we launch!');
+        } else {
+          console.error('Waitlist insert error:', error.message);
+          showPopup('error', 'Something went wrong', 'Could not add you to the waitlist. Please try again.');
+        }
+        return;
+      }
+
+      showPopup('success', 'You\'re on the list!', `We'll notify you as soon as Zynkly launches in ${selectedAddress.pincode}.`);
+    } catch (e) {
+      console.error('Waitlist unexpected error:', e.message);
+      showPopup('error', 'Something went wrong', 'Could not add you to the waitlist. Please try again.');
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -159,7 +199,7 @@ const filteredServices = services.filter(s => {
             </Text>
             <TouchableOpacity
               style={styles.notifyMeBtn}
-              onPress={() => showPopup('info', 'Notify Me', 'We\'ll notify you when Zynkly launches in your area!')}
+              onPress={handleNotifyMe}
             >
               <BellIcon size={16} color="#FFFFFF" />
               <Text style={styles.notifyMeText}>Notify me when available</Text>

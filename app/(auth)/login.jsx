@@ -8,6 +8,7 @@ import { sendOTP, getGoogleOAuthUrl } from '../../services/authService';
 import { supabase } from '../../services/supabase';
 import { ShieldIcon } from '../../constants/Icons';
 import CustomPopup from '../../components/ui/CustomPopup';
+import LegalViewerModal from '../../components/ui/LegalViewerModal';
 import * as WebBrowser from 'expo-web-browser';
 
 export default function LoginScreen() {
@@ -17,6 +18,9 @@ export default function LoginScreen() {
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+  const [legalModal, setLegalModal] = useState({ visible: false, docType: null });
+  const openLegal = (docType) => setLegalModal({ visible: true, docType });
+  const closeLegal = () => setLegalModal({ visible: false, docType: null });
 
   const validateEmail = (email) => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -161,9 +165,13 @@ export default function LoginScreen() {
 
       <Text style={styles.terms}>
         BY CONTINUING, YOU AGREE TO OUR{' '}
-        <Text style={styles.termsLink}>TERMS</Text>
+        <Text style={styles.termsLink} onPress={() => openLegal('terms_conditions')}>
+          TERMS
+        </Text>
         {' '}&{' '}
-        <Text style={styles.termsLink}>PRIVACY POLICY</Text>
+        <Text style={styles.termsLink} onPress={() => openLegal('privacy_policy')}>
+          PRIVACY POLICY
+        </Text>
       </Text>
 
       <CustomPopup
@@ -172,6 +180,12 @@ export default function LoginScreen() {
         title={popup.title}
         message={popup.message}
         onClose={closePopup}
+      />
+
+      <LegalViewerModal
+        visible={legalModal.visible}
+        docType={legalModal.docType}
+        onClose={closeLegal}
       />
 
     </SafeAreaView>
@@ -287,5 +301,7 @@ const styles = StyleSheet.create({
   },
   termsLink: {
     textDecorationLine: 'underline',
+    color: Colors.primary,
+    fontWeight: FontWeight.semibold,
   },
 });

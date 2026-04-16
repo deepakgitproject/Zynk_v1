@@ -1,10 +1,15 @@
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+import LegalViewerModal from '../../components/ui/LegalViewerModal';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const [legalModal, setLegalModal] = useState({ visible: false, docType: null });
+  const openLegal = (docType) => setLegalModal({ visible: true, docType });
+  const closeLegal = () => setLegalModal({ visible: false, docType: null });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -50,7 +55,23 @@ export default function WelcomeScreen() {
       {/* Footer */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>PROFESSIONAL • RELIABLE • AFFORDABLE</Text>
+        <Text style={styles.terms}>
+          By continuing, you agree to our{' '}
+          <Text style={styles.termsLink} onPress={() => openLegal('terms_conditions')}>
+            TERMS
+          </Text>
+          {'  '}&{'  '}
+          <Text style={styles.termsLink} onPress={() => openLegal('privacy_policy')}>
+            Privacy Policy
+          </Text>
+        </Text>
       </View>
+
+      <LegalViewerModal
+        visible={legalModal.visible}
+        docType={legalModal.docType}
+        onClose={closeLegal}
+      />
 
     </SafeAreaView>
   );
@@ -147,5 +168,17 @@ const styles = StyleSheet.create({
   footerLink: {
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
+  },
+  terms: {
+    fontSize: FontSize.xs,
+    color: Colors.textMuted,
+    textAlign: 'center',
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+  },
+  termsLink: {
+    textDecorationLine: 'underline',
+    color: Colors.primary,
+    fontWeight: FontWeight.semibold,
   },
 });

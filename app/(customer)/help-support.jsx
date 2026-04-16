@@ -1,57 +1,50 @@
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useState, useEffect } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { ArrowLeftIcon, HeadsetIcon, ChevronRightIcon } from '../../constants/Icons';
-
-const CONTACT_OPTIONS = [
-  {
-    id: 'email',
-    title: 'Email Us',
-    subtitle: 'support@zynkly.com',
-    description: 'We typically respond within 24 hours',
-    iconBg: Colors.primaryLight,
-    action: () => Linking.openURL('mailto:support@zynkly.com'),
-  },
-  {
-    id: 'phone1',
-    title: 'Call Us',
-    subtitle: '+91 77229 62773',
-    description: 'Available Mon–Sat, 9 AM – 7 PM',
-    iconBg: '#E3F2FD',
-    action: () => Linking.openURL('tel:+917722962773'),
-  },
-  {
-    id: 'phone2',
-    title: 'Alternate Number',
-    subtitle: '+91 85330 69221',
-    description: 'Available Mon–Sat, 9 AM – 7 PM',
-    iconBg: '#FFF3E0',
-    action: () => Linking.openURL('tel:+918533069221'),
-  },
-];
-
-const FAQ_ITEMS = [
-  {
-    q: 'How do I book a cleaning service?',
-    a: 'Browse services on the home screen, add to cart, select your address and schedule, then pay to confirm.',
-  },
-  {
-    q: 'Can I cancel a booking?',
-    a: 'Please contact our support team to cancel or reschedule a booking.',
-  },
-  {
-    q: 'How do I change my address?',
-    a: 'Go to Profile → Address Book to add, edit, or delete saved addresses.',
-  },
-  {
-    q: 'Is my payment secure?',
-    a: 'Yes, all payments are processed securely through Razorpay with industry-standard encryption.',
-  },
-];
+import { fetchSupportContacts, fetchSupportFaqs } from '../../services/supportService';
 
 export default function HelpSupportScreen() {
   const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [contacts, setContacts] = useState([]);
+  const [faqs, setFaqs] = useState([]);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    setLoading(true);
+    setError(null);
+
+    // Fetch both contacts and FAQs in parallel
+    const [contactsResult, faqsResult] = await Promise.all([
+      fetchSupportContacts(),
+      fetchSupportFaqs(),
+    ]);
+
+    if (contactsResult.success && faqsResult.success) {
+      setContacts(contactsResult.data);
+      setFaqs(faqsResult.data);
+    } else {
+      setError('Could not load support information. Please check your internet connection.');
+    }
+
+    setLoading(false);
+  };
+
+  // Handle contact tap — open email or phone app
+  const handleContactPress = (contact) => {
+    if (contact.contact_type === 'email') {
+      Linking.openURL(`mailto:${contact.contact_value}`);
+    } else if (contact.contact_type === 'phone') {
+      Linking.openURL(`tel:${contact.contact_value}`);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -65,60 +58,91 @@ export default function HelpSupportScreen() {
         <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      {/* Loading State */}
+      {loading && (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      )}
 
-        {/* Hero */}
-        <View style={styles.hero}>
-          <View style={styles.heroIcon}>
-            <HeadsetIcon size={40} color={Colors.primary} />
+      {/* Error State */}
+      {!loading && error && (
+        <View style={styles.centerContainer}>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={loadData}>
+            <Text style={styles.retryText}>Retry</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Content */}
+      {!loading && !error && (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+
+          {/* Hero */}
+          <View style={styles.hero}>
+            <View style={styles.heroIcon}>
+              <HeadsetIcon size={40} color={Colors.primary} />
+            </View>
+            <Text style={styles.heroTitle}>How can we help?</Text>
+            <Text style={styles.heroSub}>We're here to make your experience better</Text>
           </View>
-          <Text style={styles.heroTitle}>How can we help?</Text>
-          <Text style={styles.heroSub}>We're here to make your experience better</Text>
-        </View>
 
-        {/* Contact Options */}
-        <Text style={styles.sectionTitle}>Contact Us</Text>
-        <View style={styles.card}>
-          {CONTACT_OPTIONS.map((option, index) => (
-            <View key={option.id}>
-              <TouchableOpacity style={styles.contactRow} onPress={option.action}>
-                <View style={[styles.contactIconBox, { backgroundColor: option.iconBg }]}>
-                  <HeadsetIcon size={20} color={Colors.primary} />
-                </View>
-                <View style={styles.contactInfo}>
-                  <Text style={styles.contactTitle}>{option.title}</Text>
-                  <Text style={styles.contactSubtitle}>{option.subtitle}</Text>
-                  <Text style={styles.contactDesc}>{option.description}</Text>
-                </View>
-                <ChevronRightIcon size={14} color={Colors.textMuted} />
-              </TouchableOpacity>
-              {index < CONTACT_OPTIONS.length - 1 && <View style={styles.divider} />}
-            </View>
-          ))}
-        </View>
-
-        {/* FAQ */}
-        <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
-        <View style={styles.card}>
-          {FAQ_ITEMS.map((item, index) => (
-            <View key={index}>
-              <View style={styles.faqItem}>
-                <Text style={styles.faqQuestion}>{item.q}</Text>
-                <Text style={styles.faqAnswer}>{item.a}</Text>
+          {/* Contact Options */}
+          {contacts.length > 0 && (
+            <>
+              <Text style={styles.sectionTitle}>Contact Us</Text>
+              <View style={styles.card}>
+                {contacts.map((contact, index) => (
+                  <View key={contact.id}>
+                    <TouchableOpacity style={styles.contactRow} onPress={() => handleContactPress(contact)}>
+                      <View style={[styles.contactIconBox, { backgroundColor: contact.icon_bg_color || Colors.primaryLight }]}>
+                        <HeadsetIcon size={20} color={Colors.primary} />
+                      </View>
+                      <View style={styles.contactInfo}>
+                        <Text style={styles.contactTitle}>{contact.title}</Text>
+                        <Text style={styles.contactSubtitle}>{contact.subtitle}</Text>
+                        {contact.description && (
+                          <Text style={styles.contactDesc}>{contact.description}</Text>
+                        )}
+                      </View>
+                      <ChevronRightIcon size={14} color={Colors.textMuted} />
+                    </TouchableOpacity>
+                    {index < contacts.length - 1 && <View style={styles.divider} />}
+                  </View>
+                ))}
               </View>
-              {index < FAQ_ITEMS.length - 1 && <View style={styles.divider} />}
-            </View>
-          ))}
-        </View>
+            </>
+          )}
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Zynkly Private Limited</Text>
-          <Text style={styles.footerSub}>support@zynkly.com</Text>
-        </View>
+          {/* FAQ */}
+          {faqs.length > 0 && (
+            <>
+              <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+              <View style={styles.card}>
+                {faqs.map((item, index) => (
+                  <View key={item.id}>
+                    <View style={styles.faqItem}>
+                      <Text style={styles.faqQuestion}>{item.question}</Text>
+                      <Text style={styles.faqAnswer}>{item.answer}</Text>
+                    </View>
+                    {index < faqs.length - 1 && <View style={styles.divider} />}
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
 
-        <View style={{ height: Spacing.xxl }} />
-      </ScrollView>
+          {/* Footer */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Zynkly Private Limited</Text>
+            <Text style={styles.footerSub}>support@zynkly.com</Text>
+          </View>
+
+          <View style={{ height: Spacing.xxl }} />
+        </ScrollView>
+      )}
 
     </SafeAreaView>
   );
@@ -148,6 +172,35 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: Spacing.md,
+  },
+
+  // Loading & Error states
+  centerContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
+  loadingText: {
+    fontSize: FontSize.md,
+    color: Colors.textSecondary,
+  },
+  errorText: {
+    fontSize: FontSize.md,
+    color: Colors.error,
+    textAlign: 'center',
+  },
+  retryButton: {
+    backgroundColor: Colors.primary,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.full,
+  },
+  retryText: {
+    color: Colors.white,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.semibold,
   },
 
   // Hero
