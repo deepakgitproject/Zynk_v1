@@ -69,7 +69,17 @@ export default function LoginScreen() {
 
       if (authResult.type === 'success' && authResult.url) {
         const url = authResult.url;
-        const params = new URLSearchParams(url.split('#')[1] || url.split('?')[1] || '');
+
+        // Extract params from URL — Supabase OAuth returns tokens in hash (#) fragment,
+        // but fallback to query string (?) just in case
+        let paramString = '';
+        if (url.includes('#')) {
+          paramString = url.split('#')[1] || '';
+        } else if (url.includes('?')) {
+          paramString = url.split('?')[1] || '';
+        }
+
+        const params = new URLSearchParams(paramString);
         const accessToken = params.get('access_token');
         const refreshToken = params.get('refresh_token');
 

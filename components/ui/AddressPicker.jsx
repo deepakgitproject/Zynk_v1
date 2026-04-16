@@ -87,14 +87,14 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     return parts.join(', ');
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     // Validation
     if (!houseNo.trim() && !street.trim()) {
         showPopup('warning', 'Missing Info', 'Please enter at least house number or street.');
       return;
     }
     if (!city.trim()) {
-      alert('Please enter city');
+      showPopup('warning', 'Missing Info', 'Please enter city.');
       return;
     }
     if (!pincode.trim() || pincode.trim().length !== 6) {
@@ -104,25 +104,37 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     
 
     const finalLabel = label === 'Other' ? (customLabel.trim() || 'Other') : label;
+    const wasDefault = editingId ? addresses.find(a => a.id === editingId)?.is_default : false;
+    const oldId = editingId;
 
-    // If editing, delete old address first
-    if (editingId) {
-      onDelete(editingId);
+    try {
+      // Step 1: Add the new (or updated) address FIRST
+      const addResult = await onAdd({
+        label: finalLabel,
+        full_address: buildFullAddress(),
+        lat: null,
+        lng: null,
+        is_default: editingId ? wasDefault : addresses.length === 0,
+        pincode: pincode.trim(),
+        mobile: mobile.trim() || null,
+      });
+
+      // Step 2: Only delete old address if add succeeded
+      if (oldId && addResult?.success) {
+        await onDelete(oldId);
+      } else if (oldId && !addResult?.success) {
+        // Add failed — keep old address intact, show error
+        showPopup('error', 'Update Failed', 'Could not save your changes. Your original address is safe.');
+        return;
+      }
+
+      resetForm();
+      setMode('list');
+      onClose();
+    } catch (e) {
+      console.error('Address save error:', e.message);
+      showPopup('error', 'Something went wrong', 'Could not save address. Please try again.');
     }
-
-    onAdd({
-      label: finalLabel,
-      full_address: buildFullAddress(),
-      lat: null,
-      lng: null,
-      is_default: editingId ? addresses.find(a => a.id === editingId)?.is_default : addresses.length === 0,
-      pincode: pincode.trim(),
-      mobile: mobile.trim() || null,
-    });
-
-    resetForm();
-    setMode('list');
-    onClose();
   };
 
   const handleClose = () => {

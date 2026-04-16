@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import * as Location from 'expo-location';
 import AddressPicker from '../../components/ui/AddressPicker';
 import useAddressStore from '../../store/addressStore';
@@ -12,6 +12,7 @@ import useAuthStore from '../../store/authStore';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { fetchServices } from '../../services/servicesCatalog';
 import { supabase } from '../../services/supabase';
+const CATEGORIES = ['All', 'Quick Service', 'Regular Cleaning'];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -101,13 +102,13 @@ const getLocation = async () => {
     setLocationText('Location unavailable');
   }
 };
-const CATEGORIES = ['All', 'Quick Service', 'Regular Cleaning'];
-
-const filteredServices = services.filter(s => {
-  const matchesCategory = activeCategory === 'All' || s.category === activeCategory;
-  const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase());
-  return matchesCategory && matchesSearch;
-});
+const filteredServices = useMemo(() => {
+  return services.filter(s => {
+    const matchesCategory = activeCategory === 'All' || s.category === activeCategory;
+    const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+}, [services, activeCategory, searchQuery]);
   const loadServices = async () => {
     setLoading(true);
     const result = await fetchServices();

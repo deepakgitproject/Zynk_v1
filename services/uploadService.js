@@ -16,8 +16,9 @@ const decode = (base64) => {
     const e3 = chars.indexOf(base64[i + 2]);
     const e4 = chars.indexOf(base64[i + 3]);
     bytes[p++] = (e1 << 2) | (e2 >> 4);
-    bytes[p++] = ((e2 & 15) << 4) | (e3 >> 2);
-    bytes[p++] = ((e3 & 3) << 6) | (e4 & 63);
+    // Only write next bytes if within buffer bounds (handles base64 padding)
+    if (p < bufferLength) bytes[p++] = ((e2 & 15) << 4) | (e3 >> 2);
+    if (p < bufferLength) bytes[p++] = ((e3 & 3) << 6) | (e4 & 63);
   }
   return bytes;
 };
