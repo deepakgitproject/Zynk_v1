@@ -36,10 +36,6 @@ export default function HomeScreen() {
   };
   const [isServiceable, setIsServiceable] = useState(false); // Default to false until pincode is verified
   const [serviceablePincodes, setServiceablePincodes] = useState([]);
-  // const avatarUrl = useAuthStore(state => state.avatarUrl);
-
-  
-
 
   const user = useAuthStore(state => state.user);
   const addresses = useAddressStore(state => state.addresses);
@@ -238,9 +234,6 @@ const filteredServices = useMemo(() => {
               <Text style={styles.heroStatLabel}>jobs done</Text>
             </View>
           </View>
-          {/* <TouchableOpacity style={styles.viewServicesButton} onPress={() => setActiveCategory('All')}>
-            <Text style={styles.viewServicesText}>View Services</Text>
-          </TouchableOpacity> */}
         </View>
 
         {/* Services Section */}

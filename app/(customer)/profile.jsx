@@ -80,11 +80,19 @@ const closePopup = () => {
   );
 
   const loadProfile = async () => {
-    const { data } = await supabase
+    if (!user?.id) return;
+
+    const { data, error } = await supabase
       .from('users')
       .select('name, age, gender, email')
       .eq('id', user.id)
       .single();
+
+    if (error) {
+      console.error('Failed to load profile:', error.message);
+      showPopup('error', 'Could not load profile', 'Please check your internet and pull down to refresh.');
+      return;
+    }
 
     if (data) {
       const p = {
@@ -209,19 +217,12 @@ const closePopup = () => {
   return (
     <SafeAreaView style={styles.container}>
 
-      {/* Header
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <ArrowLeftIcon size={18} color={Colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Profile</Text>
-        <View style={{ width: 38 }} />
-      </View> */}
+      
 
       <ScrollView showsVerticalScrollIndicator={false}>
 
         {/* Profile Hero */}
-        {/* Profile Hero */}
+        
         <View style={styles.profileHero}>
           <TouchableOpacity style={styles.avatarWrapper} onPress={handleAvatarPress} disabled={uploading}>
             {avatarUrl ? (
@@ -251,7 +252,7 @@ const closePopup = () => {
           </View>
         </View>
 
-        {/* Stats Row */}
+        
         {/* Stats Row */}
         <View style={styles.statsRow}>
           <View style={styles.statBox}>
@@ -330,111 +331,12 @@ const closePopup = () => {
 
           </View>
         </View>
-        {/* Personal Info */}
-        {/* <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>👤 Personal Info</Text>
-            <TouchableOpacity style={styles.editButton} onPress={handleEditOpen}>
-              <Text style={styles.editButtonText}>✏️ Edit</Text>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.infoCard}>
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Name</Text>
-              <Text style={styles.infoValue}>{profile.name || 'Not set'}</Text>
-            </View>
-            <View style={styles.infoDivider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Phone</Text>
-              <View style={styles.phoneRow}>
-                <Text style={styles.infoValue}>{formatPhone(user?.phone) || 'Not set'}</Text>
-                <View style={styles.verifiedBadge}>
-                  <Text style={styles.verifiedText}>✓ Verified</Text>
-                </View>
-              </View>
-            </View>
-            <View style={styles.infoDivider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Gender</Text>
-              <Text style={styles.infoValue}>{getGenderLabel(profile.gender)}</Text>
-            </View>
-            <View style={styles.infoDivider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Age</Text>
-              <Text style={styles.infoValue}>{profile.age || 'Not set'}</Text>
-            </View>
-            <View style={styles.infoDivider} />
-            <View style={styles.infoRow}>
-              <Text style={styles.infoLabel}>Email</Text>
-              <Text style={styles.infoValue}>{profile.email || 'Not set'}</Text>
-            </View>
-          </View>
-        </View> */}
-
-        {/* Saved Addresses
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>📍 Saved Addresses</Text>
-            <TouchableOpacity style={styles.addButton} onPress={() => setShowPicker(true)}>
-              <Text style={styles.addButtonText}>+ Add New</Text>
-            </TouchableOpacity>
-          </View>
-
-          {addresses.length === 0 ? (
-            <TouchableOpacity style={styles.emptyAddresses} onPress={() => setShowPicker(true)}>
-              <Text style={styles.emptyIcon}>🏠</Text>
-              <Text style={styles.emptyText}>Add your home or work address</Text>
-              <Text style={styles.emptySubText}>Tap to add your first address</Text>
-            </TouchableOpacity>
-          ) : (
-            addresses.map((addr) => (
-              <View key={addr.id} style={styles.addressCard}>
-                <View style={styles.addressIconBox}>
-                  <Text style={styles.addressTypeIcon}>
-                    {addr.label?.toLowerCase().includes('work') ? '💼' :
-                     addr.label?.toLowerCase().includes('son') || addr.label?.toLowerCase().includes('daughter') ? '👨‍👩‍👧' : '🏠'}
-                  </Text>
-                </View>
-                <View style={styles.addressInfo}>
-                  <View style={styles.addressLabelRow}>
-                    <Text style={styles.addressLabel}>{addr.label || 'Address'}</Text>
-                    {addr.is_default && (
-                      <View style={styles.defaultBadge}>
-                        <Text style={styles.defaultText}>DEFAULT</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={styles.addressText} numberOfLines={2}>{addr.full_address}</Text>
-                </View>
-                <View style={styles.addressActions}>
-                  {!addr.is_default && (
-                    <TouchableOpacity style={styles.setDefaultBtn} onPress={() => makeDefault(user.id, addr.id)}>
-                      <Text style={styles.setDefaultText}>Set Default</Text>
-                    </TouchableOpacity>
-                  )}
-                  <TouchableOpacity onPress={() => removeAddress(user.id, addr.id)}>
-                    <Text style={styles.deleteIcon}>🗑</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ))
-          )}
-        </View> */}
+        
 
         {/* Settings */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Settings</Text>
           <View style={styles.settingsCard}>
-            {/* <TouchableOpacity style={styles.settingsRow} onPress={() => Alert.alert('Coming Soon', 'Notification settings will be available soon!')}> */}
-              {/* <View style={styles.settingsLeft}>
-                <View style={[styles.settingsIconBox, { backgroundColor: '#FFF3E0' }]}>
-                  <Text style={styles.settingsIcon}>🔔</Text>
-                </View>
-                <Text style={styles.settingsText}>Notifications</Text>
-              </View>
-              <Text style={styles.settingsArrow}>›</Text>
-            </TouchableOpacity>
-            <View style={styles.divider} /> */}
             <TouchableOpacity style={styles.settingsRow} onPress={() => router.push('/(customer)/privacy-policy')}>
               <View style={styles.settingsLeft}>
                 <View style={[styles.settingsIconBox, { backgroundColor: '#E8F5E9' }]}>

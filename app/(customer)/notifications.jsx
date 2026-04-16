@@ -49,9 +49,12 @@ export default function NotificationsScreen() {
   );
 
   const loadNotifications = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
-      // Fetch recent bookings as notifications
       const { data: bookings } = await supabase
         .from('bookings')
         .select('id, status, total_amount, created_at, scheduled_at')
