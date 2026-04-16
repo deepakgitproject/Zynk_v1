@@ -13,8 +13,18 @@ export default function ServiceDetailScreen() {
 
   const addItem = useCartStore(state => state.addItem);
 
-  // Parse includes array from JSON string
-  const includesList = includes ? JSON.parse(includes) : [];
+  // Parse includes array from JSON string — wrapped in try/catch so malformed data doesn't crash the screen
+  let includesList = [];
+  try {
+    includesList = includes ? JSON.parse(includes) : [];
+    // Extra safety: make sure it's actually an array
+    if (!Array.isArray(includesList)) {
+      includesList = [];
+    }
+  } catch (e) {
+    console.error('Failed to parse service includes:', e.message);
+    includesList = [];
+  }
 
   const handleAddToCart = () => {
     addItem({

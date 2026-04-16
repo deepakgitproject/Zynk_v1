@@ -65,7 +65,6 @@ export const createUserProfile = async (userId, email) => {
 };
 
 // Google Sign In — returns the URL to open in browser
-// Google Sign In — returns the URL to open in browser
 export const getGoogleOAuthUrl = async (redirectUrl) => {
   try {
     const { data, error } = await supabase.auth.signInWithOAuth({

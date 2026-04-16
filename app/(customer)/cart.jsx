@@ -10,6 +10,7 @@ import useAddressStore from '../../store/addressStore';
 import AddressPicker from '../../components/ui/AddressPicker';
 import useAuthStore from '../../store/authStore';
 import { getConfig } from '../../services/configService';
+import CustomPopup from '../../components/ui/CustomPopup';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
 
@@ -36,6 +37,9 @@ export default function CartScreen() {
   const user = useAuthStore(state => state.user);
   const clearCart = useCartStore(state => state.clearCart);
   const [showAddressPicker, setShowAddressPicker] = useState(false);
+  const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
+  const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
+  const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
   useEffect(() => {
     getConfig('convenience_fee').then(val => {
       if (val !== null) setConvenienceFee(Number(val));
@@ -94,6 +98,13 @@ export default function CartScreen() {
             <Text style={styles.browseButtonText}>Browse Services</Text>
           </TouchableOpacity>
         </View>
+        <CustomPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        onClose={closePopup}
+      />
       </SafeAreaView>
     );
   }
@@ -238,15 +249,27 @@ export default function CartScreen() {
         </View>
         <TouchableOpacity
           style={styles.proceedButton}
-          onPress={() => router.push({
-            pathname: '/(customer)/checkout',
-            params: {
-              scheduleType: schedule,
-              scheduledAt: schedule === 'later'
-                ? (() => { const d = new Date(scheduledDate); const [h, m] = selectedTime.split(':'); d.setHours(parseInt(h), parseInt(m)); return d.toISOString(); })()
-                : null,
+          onPress={() => {
+            // Block if no address selected
+            if (!selectedAddress?.full_address) {
+              showPopup('warning', 'Address Required', 'Please select a delivery address before proceeding to payment.');
+              return;
             }
-          })}
+            // Block if address has no pincode (can't verify serviceability)
+            if (!selectedAddress?.pincode) {
+              showPopup('warning', 'Pincode Missing', 'Please edit your address and add a pincode to continue.');
+              return;
+            }
+            router.push({
+              pathname: '/(customer)/checkout',
+              params: {
+                scheduleType: schedule,
+                scheduledAt: schedule === 'later'
+                  ? (() => { const d = new Date(scheduledDate); const [h, m] = selectedTime.split(':'); d.setHours(parseInt(h), parseInt(m)); return d.toISOString(); })()
+                  : null,
+              }
+            });
+          }}
         >
           <Text style={styles.proceedButtonText}>Proceed to Pay →</Text>
         </TouchableOpacity>
@@ -349,6 +372,14 @@ export default function CartScreen() {
           </View>
         </View>
       </Modal>
+
+      <CustomPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        onClose={closePopup}
+      />
 
     </SafeAreaView>
   );

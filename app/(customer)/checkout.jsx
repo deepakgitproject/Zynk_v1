@@ -5,7 +5,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState, useEffect } from 'react';
-import RazorpayCheckout from 'react-native-razorpay';
+import { processRazorpayPayment } from '../../services/paymentService';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import useCartStore from '../../store/cartStore';
 import useBookingStore from '../../store/bookingStore';
@@ -62,64 +62,57 @@ export default function CheckoutScreen() {
 
     setLoading(true);
 
-    const options = {
+    // Process payment through paymentService
+    const paymentResult = await processRazorpayPayment({
+      amount: grandTotal,
       description: 'Zynkly Cleaning Service',
-      image: 'https://your-logo-url.com/icon.png',
-      currency: 'INR',
-      key: process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID,
-      amount: grandTotal * 100, // Razorpay takes amount in paise
-      name: 'Zynkly',
-      prefill: {
-        email: user?.email || '',
-        contact: user?.phone || '',
-        name: user?.user_metadata?.name || user?.email || '',
-      },
-      theme: { color: Colors.primary },
-    };
+      user,
+    });
 
-    try {
-      const paymentData = await RazorpayCheckout.open(options);
-
-      // Payment successful — create booking
-      const otp = generateOTP();
-      const serviceIds = items.map(item => item.id);
-
-      const bookingData = {
-        user_id: user.id,
-        service_ids: serviceIds,
-        address: selectedAddress.full_address,
-        status: 'PENDING',
-        otp: otp,
-        total_amount: grandTotal,
-        payment_id: paymentData.razorpay_payment_id,
-        schedule_type: scheduleType || 'asap',
-        scheduled_at: scheduledAt || null,
-      };
-
-      const result = await createNewBooking(bookingData);
-
-      if (result.success) {
-        clearCart();
-        router.push({
-          pathname: '/(customer)/booking-confirmed',
-          params: {
-            bookingId: result.data.id,
-            otp: otp,
-            totalAmount: grandTotal,
-            serviceNames: items.map(i => i.name).join(', '),
-            bookingDate: scheduledAt || new Date().toISOString(),
-            address: selectedAddress.full_address,
-          },
-        });
-      } else {
-        showPopup('error', 'Booking Failed', result.error || 'Payment was successful but booking creation failed. Please contact support.');
-      }
-    } catch (error) {
-      if (error?.code === 'PAYMENT_CANCELLED' || error?.description?.includes('cancelled') || error?.description?.includes('canceled')) {
+    // Handle payment cancellation
+    if (!paymentResult.success) {
+      setLoading(false);
+      if (paymentResult.cancelled) {
         showPopup('info', 'Payment Cancelled', 'You cancelled the payment. No charges were made.');
       } else {
-        showPopup('error', 'Payment Failed', 'Something went wrong with the payment. Please try again.');
+        showPopup('error', 'Payment Failed', paymentResult.error);
       }
+      return;
+    }
+
+    // Payment successful — create booking
+    const otp = generateOTP();
+    const serviceIds = items.map(item => item.id);
+
+    const bookingData = {
+      user_id: user.id,
+      service_ids: serviceIds,
+      address: selectedAddress.full_address,
+      status: 'PENDING',
+      otp: otp,
+      total_amount: grandTotal,
+      payment_id: paymentResult.paymentId,
+      schedule_type: scheduleType || 'asap',
+      scheduled_at: scheduledAt || null,
+    };
+
+    const result = await createNewBooking(bookingData);
+
+    if (result.success) {
+      clearCart();
+      router.push({
+        pathname: '/(customer)/booking-confirmed',
+        params: {
+          bookingId: result.data.id,
+          otp: otp,
+          totalAmount: grandTotal,
+          serviceNames: items.map(i => i.name).join(', '),
+          bookingDate: scheduledAt || new Date().toISOString(),
+          address: selectedAddress.full_address,
+        },
+      });
+    } else {
+      showPopup('error', 'Booking Failed', result.error || 'Payment was successful but booking creation failed. Please contact support.');
     }
 
     setLoading(false);

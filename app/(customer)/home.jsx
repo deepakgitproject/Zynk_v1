@@ -33,7 +33,7 @@ export default function HomeScreen() {
     if (user) await loadAddresses(user.id);
     setRefreshing(false);
   };
-  const [isServiceable, setIsServiceable] = useState(true);
+  const [isServiceable, setIsServiceable] = useState(false); // Default to false until pincode is verified
   const [serviceablePincodes, setServiceablePincodes] = useState([]);
   // const avatarUrl = useAuthStore(state => state.avatarUrl);
 
@@ -59,11 +59,15 @@ useEffect(() => {
     if (selectedAddress?.full_address) {
       setLocationText(selectedAddress.full_address);
     }
-    // Check pincode availability
+    // Check pincode availability — only mark serviceable if pincode is confirmed in our list
     if (selectedAddress?.pincode && serviceablePincodes.length > 0) {
       setIsServiceable(serviceablePincodes.includes(selectedAddress.pincode));
+    } else if (!selectedAddress) {
+      // No address selected yet — don't show banner, let user browse
+      setIsServiceable(true);
     } else {
-      setIsServiceable(true); // default to true if no pincode
+      // Address exists but no pincode — can't verify, block to be safe
+      setIsServiceable(false);
     }
   }, [selectedAddress?.full_address, selectedAddress?.pincode, serviceablePincodes]);
 
@@ -77,8 +81,8 @@ const loadServiceablePincodes = async () => {
         setServiceablePincodes(data.map(d => d.pincode));
       }
     } catch (e) {
-      console.log('Error loading pincodes:', e);
-    }
+  setLocationText('Location unavailable');
+}
   };
 const getLocation = async () => {
   try {

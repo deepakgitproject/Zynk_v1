@@ -3,6 +3,35 @@ import { Colors } from '../../constants/theme';
 import { View, Text } from 'react-native';
 import { HouseIcon, CartIcon, LocationDotIcon, CircleUserIcon } from '../../constants/Icons';
 import useCartStore from '../../store/cartStore';
+
+// Cart icon with reactive badge — subscribes to cart store changes
+function CartTabIcon({ color }) {
+  // This properly subscribes to cart changes and re-renders when items change
+  const itemCount = useCartStore(state => state.items.reduce((sum, item) => sum + item.quantity, 0));
+
+  return (
+    <View style={{ position: 'relative' }}>
+      <CartIcon size={28} color={color} />
+      {itemCount > 0 && (
+        <View style={{
+          position: 'absolute',
+          top: -4,
+          right: -8,
+          backgroundColor: '#EF4444',
+          borderRadius: 10,
+          minWidth: 18,
+          height: 18,
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingHorizontal: 4,
+        }}>
+          <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{itemCount}</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function CustomerLayout() {
   return (
     <Tabs
@@ -37,30 +66,7 @@ export default function CustomerLayout() {
         name="cart"
         options={{
           title: 'Cart',
-          tabBarIcon: ({ color }) => {
-            const itemCount = useCartStore.getState().items.length;
-            return (
-              <View style={{ position: 'relative' }}>
-                <CartIcon size={28} color={color} />
-                {itemCount > 0 && (
-                  <View style={{
-                    position: 'absolute',
-                    top: -4,
-                    right: -8,
-                    backgroundColor: '#EF4444',
-                    borderRadius: 10,
-                    minWidth: 18,
-                    height: 18,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    paddingHorizontal: 4,
-                  }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '700' }}>{itemCount}</Text>
-                  </View>
-                )}
-              </View>
-            );
-          },
+          tabBarIcon: ({ color }) => <CartTabIcon color={color} />,
         }}
       />
       <Tabs.Screen

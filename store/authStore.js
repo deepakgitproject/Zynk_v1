@@ -26,7 +26,9 @@ const useAuthStore = create((set, get) => ({
     try {
       const url = await AsyncStorage.getItem(AVATAR_KEY);
       if (url) set({ avatarUrl: url });
-    } catch (e) {}
+    } catch (e) {
+      console.error('Failed to load cached avatar:', e.message);
+    }
   },
 
   initialize: async () => {
@@ -37,7 +39,9 @@ const useAuthStore = create((set, get) => ({
     try {
       cachedAvatar = await AsyncStorage.getItem(AVATAR_KEY);
       if (cachedAvatar) set({ avatarUrl: cachedAvatar });
-    } catch (e) {}
+    } catch (e) {
+      console.error('Failed to read cached avatar on init:', e.message);
+    }
 
     const { data: { session } } = await supabase.auth.getSession();
     set({
@@ -61,7 +65,9 @@ const useAuthStore = create((set, get) => ({
           set({ avatarUrl: freshUrl });
           await AsyncStorage.setItem(AVATAR_KEY, freshUrl);
         }
-      } catch (e) {}
+      } catch (e) {
+        console.error('Failed to fetch avatar from Supabase:', e.message);
+      }
     }
 
     supabase.auth.onAuthStateChange((_event, session) => {
