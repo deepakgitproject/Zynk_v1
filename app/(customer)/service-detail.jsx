@@ -5,6 +5,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import useCartStore from '../../store/cartStore';
+import { hapticMedium } from '../../utils/haptics';
 
 export default function ServiceDetailScreen() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function ServiceDetailScreen() {
   }
 
   const handleAddToCart = () => {
+    hapticMedium(); // Premium tactile feedback when item added
     addItem({
       id,
       name,

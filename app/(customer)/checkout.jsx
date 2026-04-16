@@ -13,6 +13,7 @@ import useAuthStore from '../../store/authStore';
 import useAddressStore from '../../store/addressStore';
 import { generateOTP } from '../../services/bookingService';
 import { getConfig } from '../../services/configService';
+import { hapticHeavy, hapticSuccess, hapticError } from '../../utils/haptics';
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -40,6 +41,7 @@ export default function CheckoutScreen() {
   }, []);
 
   const handlePay = async () => {
+    hapticHeavy(); // Strong feedback — user committed to payment
     if (!selectedAddress?.full_address) {
       showPopup('warning', 'Address Required', 'Please select a delivery address from the cart screen.');
       return;
@@ -75,6 +77,7 @@ export default function CheckoutScreen() {
       if (paymentResult.cancelled) {
         showPopup('info', 'Payment Cancelled', 'You cancelled the payment. No charges were made.');
       } else {
+        hapticError(); // Error buzz on payment failure
         showPopup('error', 'Payment Failed', paymentResult.error);
       }
       return;
@@ -99,6 +102,7 @@ export default function CheckoutScreen() {
     const result = await createNewBooking(bookingData);
 
     if (result.success) {
+      hapticSuccess(); // Reward buzz on successful booking
       clearCart();
       router.push({
         pathname: '/(customer)/booking-confirmed',

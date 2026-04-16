@@ -1,6 +1,6 @@
 import CustomPopup from './CustomPopup';
 import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import * as Location from 'expo-location';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { LocationDotIcon, PenIcon, HouseIcon, ArrowLeftIcon, ChevronRightIcon } from '../../constants/Icons';
@@ -24,6 +24,12 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   const [city, setCity] = useState('');
   const [pincode, setPincode] = useState('');
   const [mobile, setMobile] = useState('');
+  // Refs for input chaining — enables "Next" key on keyboard to jump between fields
+  const streetRef = useRef(null);
+  const areaRef = useRef(null);
+  const cityRef = useRef(null);
+  const pincodeRef = useRef(null);
+  const mobileRef = useRef(null);
 
   const resetForm = () => {
     setEditingId(null);
@@ -149,12 +155,12 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   return (
     <>
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
-      <View style={styles.overlay}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.keyboardView}
-        >
-          <View style={styles.sheet}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.overlay}
+        keyboardVerticalOffset={0}
+      >
+        <View style={styles.sheet}>
 
             {/* Handle */}
             <View style={styles.handle} />
@@ -175,7 +181,11 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
             </View>
 
             {mode === 'list' && (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView 
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: 20 }}
+              >
 
                 {/* GPS Button */}
                 <TouchableOpacity style={styles.gpsButton} onPress={handleDetectGPS} disabled={detecting}>
@@ -286,26 +296,37 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                   placeholderTextColor={Colors.textMuted}
                   value={houseNo}
                   onChangeText={setHouseNo}
+                  returnKeyType="next"
+                  onSubmitEditing={() => streetRef.current?.focus()}
+                  blurOnSubmit={false}
                 />
 
                 {/* Street */}
                 <Text style={styles.inputLabel}>STREET / LOCALITY</Text>
                 <TextInput
+                  ref={streetRef}
                   style={styles.input}
                   placeholder="e.g. MG Road, Sector 12"
                   placeholderTextColor={Colors.textMuted}
                   value={street}
                   onChangeText={setStreet}
+                  returnKeyType="next"
+                  onSubmitEditing={() => areaRef.current?.focus()}
+                  blurOnSubmit={false}
                 />
 
                 {/* Area */}
                 <Text style={styles.inputLabel}>AREA / LANDMARK</Text>
                 <TextInput
+                  ref={areaRef}
                   style={styles.input}
                   placeholder="e.g. Near City Mall"
                   placeholderTextColor={Colors.textMuted}
                   value={area}
                   onChangeText={setArea}
+                  returnKeyType="next"
+                  onSubmitEditing={() => cityRef.current?.focus()}
+                  blurOnSubmit={false}
                 />
 
                 {/* City & Pincode Row */}
@@ -313,17 +334,22 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                   <View style={styles.halfField}>
                     <Text style={styles.inputLabel}>CITY</Text>
                     <TextInput
+                      ref={cityRef}
                       style={styles.input}
                       placeholder="e.g. Ludhiana"
                       placeholderTextColor={Colors.textMuted}
                       value={city}
                       onChangeText={setCity}
                       autoCapitalize="words"
+                      returnKeyType="next"
+                      onSubmitEditing={() => pincodeRef.current?.focus()}
+                      blurOnSubmit={false}
                     />
                   </View>
                   <View style={styles.halfField}>
                     <Text style={styles.inputLabel}>PINCODE *</Text>
                     <TextInput
+                      ref={pincodeRef}
                       style={styles.input}
                       placeholder="e.g. 141001"
                       placeholderTextColor={Colors.textMuted}
@@ -331,6 +357,9 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                       onChangeText={setPincode}
                       keyboardType="number-pad"
                       maxLength={6}
+                      returnKeyType="next"
+                      onSubmitEditing={() => mobileRef.current?.focus()}
+                      blurOnSubmit={false}
                     />
                   </View>
                 </View>
@@ -342,6 +371,7 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                     <Text style={styles.phonePrefixText}>+91</Text>
                   </View>
                   <TextInput
+                    ref={mobileRef}
                     style={[styles.input, styles.phoneInput]}
                     placeholder="e.g. 9876543210"
                     placeholderTextColor={Colors.textMuted}
@@ -349,6 +379,8 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                     onChangeText={setMobile}
                     keyboardType="number-pad"
                     maxLength={10}
+                    returnKeyType="done"
+                    onSubmitEditing={handleSave}
                   />
                 </View>
                 
@@ -362,8 +394,7 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
             )}
 
           </View>
-        </KeyboardAvoidingView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
     <CustomPopup
       visible={popup.visible}
@@ -382,9 +413,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.4)',
     justifyContent: 'flex-end',
   },
-  keyboardView: {
-    justifyContent: 'flex-end',
-  },
+  // keyboardView no longer needed — KeyboardAvoidingView uses overlay style now
   sheet: {
     backgroundColor: Colors.surface,
     borderTopLeftRadius: 24,

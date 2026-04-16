@@ -3,7 +3,7 @@ import CustomPopup from '../../components/ui/CustomPopup';
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { supabase } from '../../services/supabase';
 import useAuthStore from '../../store/authStore';
@@ -32,6 +32,8 @@ export default function ProfileSetupScreen() {
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+  // Ref for Age input so Name's return key can jump to Age
+  const ageInputRef = useRef(null);
 
   const handleContinue = async () => {
     if (!name.trim()) {
@@ -89,6 +91,9 @@ export default function ProfileSetupScreen() {
             value={name}
             onChangeText={setName}
             autoCapitalize="words"
+            returnKeyType="next"
+            onSubmitEditing={() => ageInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
         </View>
 
@@ -123,6 +128,7 @@ export default function ProfileSetupScreen() {
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Age <Text style={styles.optional}>(optional)</Text></Text>
           <TextInput
+            ref={ageInputRef}
             style={styles.input}
             placeholder="Enter your age"
             placeholderTextColor={Colors.textMuted}
@@ -130,6 +136,8 @@ export default function ProfileSetupScreen() {
             onChangeText={setAge}
             keyboardType="number-pad"
             maxLength={3}
+            returnKeyType="done"
+            onSubmitEditing={handleContinue}
           />
         </View>
 

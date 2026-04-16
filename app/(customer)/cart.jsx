@@ -11,6 +11,7 @@ import AddressPicker from '../../components/ui/AddressPicker';
 import useAuthStore from '../../store/authStore';
 import { getConfig } from '../../services/configService';
 import CustomPopup from '../../components/ui/CustomPopup';
+import { hapticLight, hapticHeavy } from '../../utils/haptics';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
 
@@ -145,11 +146,11 @@ export default function CartScreen() {
                 <Text style={styles.itemPrice}>₹{item.price}</Text>
               </View>
               <View style={styles.quantityContainer}>
-                <TouchableOpacity style={styles.quantityButton} onPress={() => decreaseQuantity(item.id)}>
+                <TouchableOpacity style={styles.quantityButton} onPress={() => { hapticLight(); decreaseQuantity(item.id); }}>
                   <Text style={styles.quantityButtonText}>−</Text>
                 </TouchableOpacity>
                 <Text style={styles.quantityText}>{item.quantity}</Text>
-                <TouchableOpacity style={styles.quantityButton} onPress={() => increaseQuantity(item.id)}>
+                <TouchableOpacity style={styles.quantityButton} onPress={() => { hapticLight(); increaseQuantity(item.id); }}>
                   <Text style={styles.quantityButtonText}>+</Text>
                 </TouchableOpacity>
               </View>
@@ -250,6 +251,7 @@ export default function CartScreen() {
         <TouchableOpacity
           style={styles.proceedButton}
           onPress={() => {
+            hapticHeavy(); // Strong commit-action feedback
             // Block if no address selected
             if (!selectedAddress?.full_address) {
               showPopup('warning', 'Address Required', 'Please select a delivery address before proceeding to payment.');
