@@ -1,12 +1,13 @@
 import CustomPopup from '../../components/ui/CustomPopup';
 import { LocationDotIcon, BellIcon, SearchIcon, HouseIcon, RocketIcon } from '../../constants/Icons';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, TextInput, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, RefreshControl } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useState, useEffect, useMemo } from 'react';
 import * as Location from 'expo-location';
 import AddressPicker from '../../components/ui/AddressPicker';
+import SkeletonCard from '../../components/ui/SkeletonCard';
 import useAddressStore from '../../store/addressStore';
 import useAuthStore from '../../store/authStore';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
@@ -283,11 +284,12 @@ const filteredServices = useMemo(() => {
             </TouchableOpacity>
           </View>
 
-          {/* Loading State */}
+          {/* Loading State — show skeleton cards that match real service grid */}
           {loading && (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={Colors.primary} />
-              <Text style={styles.loadingText}>Loading services...</Text>
+            <View style={styles.servicesGrid}>
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <SkeletonCard key={`skeleton-${i}`} />
+              ))}
             </View>
           )}
 

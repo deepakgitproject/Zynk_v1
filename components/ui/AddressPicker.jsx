@@ -261,7 +261,11 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
             )}
 
             {mode === 'manual' && (
-              <ScrollView showsVerticalScrollIndicator={false}>
+              <ScrollView 
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingBottom: 120 }}
+              >
 
                 {/* Label Selection */}
                 <Text style={styles.inputLabel}>SAVE AS</Text>
