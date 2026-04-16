@@ -1,95 +1,245 @@
-import { ArrowLeftIcon, CalendarCheckIcon, LocationDotIcon, CircleUserIcon, StarIcon, EraserIcon, MapPinIcon } from '../../constants/Icons';
+import { ArrowLeftIcon, CalendarCheckIcon, LocationDotIcon, CircleUserIcon, StarIcon, EraserIcon, MapPinIcon, ClockIcon, ChevronRightIcon } from '../../constants/Icons';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useState, useEffect } from 'react';
+import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useState, useEffect, useCallback } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { getBookingCleaner } from '../../services/cleanerService';
+import { fetchActiveBookings } from '../../services/bookingService';
 import { supabase } from '../../services/supabase';
+import useAuthStore from '../../store/authStore';
+
+// Format status: "IN_PROGRESS" → "IN PROGRESS"
+const formatStatus = (status) => status?.replace('_', ' ') || '';
+
+// Status badge colors
+const getStatusStyle = (status) => {
+  switch (status) {
+    case 'PENDING': return { bg: '#FFF3E0', text: '#F57C00' };
+    case 'ASSIGNED': return { bg: '#E3F2FD', text: '#1976D2' };
+    case 'IN_PROGRESS': return { bg: '#E8F5E9', text: '#2E7D32' };
+    default: return { bg: Colors.primaryLight, text: Colors.primary };
+  }
+};
 
 export default function BookingTrackingScreen() {
   const router = useRouter();
-  const { bookingId } = useLocalSearchParams();
+  const { bookingId: paramBookingId } = useLocalSearchParams();
+  const user = useAuthStore(state => state.user);
+
+  // View modes: 'loading' | 'empty' | 'list' | 'detail'
+  const [viewMode, setViewMode] = useState('loading');
+  const [activeBookings, setActiveBookings] = useState([]);
+  const [selectedBookingId, setSelectedBookingId] = useState(paramBookingId || null);
   const [booking, setBooking] = useState(null);
   const [cleaner, setCleaner] = useState(null);
-  const [loading, setLoading] = useState(true);
 
+  // Re-fetch every time the tab is focused (so new bookings appear automatically)
+  useFocusEffect(
+    useCallback(() => {
+      if (!user?.id) {
+        setViewMode('empty');
+        return;
+      }
+
+      // If a specific bookingId was passed via params, jump straight to detail
+      if (paramBookingId) {
+        setSelectedBookingId(paramBookingId);
+        loadBookingDetail(paramBookingId);
+      } else {
+        loadActiveBookings();
+      }
+    }, [user?.id, paramBookingId])
+  );
+
+  // Real-time subscription for the currently-viewed booking
   useEffect(() => {
-    if (bookingId) {
-      loadBookingDetails();
+    if (!selectedBookingId) return;
 
-      // Listen for real-time changes to this booking
-      const channel = supabase
-        .channel(`booking-${bookingId}`)
-        .on('postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `id=eq.${bookingId}` },
-          () => {
-            loadBookingDetails();
-          }
-        )
-        .subscribe();
+    const channel = supabase
+      .channel(`booking-${selectedBookingId}`)
+      .on('postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `id=eq.${selectedBookingId}` },
+        () => {
+          loadBookingDetail(selectedBookingId);
+        }
+      )
+      .subscribe();
 
-      return () => {
-        supabase.removeChannel(channel);
-      };
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [selectedBookingId]);
+
+  // Fetch user's active bookings (for list view or empty state)
+  const loadActiveBookings = async () => {
+    setViewMode('loading');
+    const result = await fetchActiveBookings(user.id);
+
+    if (!result.success) {
+      console.error('Failed to load active bookings:', result.error);
+      setViewMode('empty');
+      return;
     }
-  }, [bookingId]);
 
-  const loadBookingDetails = async () => {
-    setLoading(true);
-    const result = await getBookingCleaner(bookingId);
-    if (result.success) {
-      setBooking(result.data);
-      setCleaner(result.data.cleaner || null);
+    const bookings = result.data;
+
+    if (bookings.length === 0) {
+      setViewMode('empty');
+    } else if (bookings.length === 1) {
+      // Only one active — go straight to detail view
+      setSelectedBookingId(bookings[0].id);
+      loadBookingDetail(bookings[0].id);
+    } else {
+      // Multiple active — show the picker list
+      setActiveBookings(bookings);
+      setViewMode('list');
     }
-    setLoading(false);
   };
 
-  if (loading) {
+  // Fetch full details (booking + cleaner) for a specific booking
+  const loadBookingDetail = async (id) => {
+    setViewMode('loading');
+    const result = await getBookingCleaner(id);
+
+    if (result.success && result.data) {
+      setBooking(result.data);
+      setCleaner(result.data.cleaner || null);
+      setViewMode('detail');
+    } else {
+      // Booking vanished or error — go back to list/empty
+      loadActiveBookings();
+    }
+  };
+
+  // User tapped a booking in the list view
+  const handleSelectBooking = (id) => {
+    setSelectedBookingId(id);
+    loadBookingDetail(id);
+  };
+
+  // User tapped back from detail view to list
+  const handleBackToList = () => {
+    setBooking(null);
+    setCleaner(null);
+    setSelectedBookingId(null);
+    loadActiveBookings();
+  };
+
+  // ============================================
+  // RENDER — different UI for each view mode
+  // ============================================
+
+  // LOADING STATE
+  if (viewMode === 'loading') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <ArrowLeftIcon size={18} color={Colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Tracking</Text>
-          <View style={{ width: 38 }} />
+          <Text style={styles.headerTitle}>Track Bookings</Text>
         </View>
-        <View style={styles.loadingContainer}>
+        <View style={styles.centerContainer}>
           <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Loading booking details...</Text>
+          <Text style={styles.loadingText}>Loading...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
-  if (!booking) {
+  // EMPTY STATE — no active bookings
+  if (viewMode === 'empty') {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-            <ArrowLeftIcon size={18} color={Colors.textPrimary} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Tracking</Text>
-          <View style={{ width: 38 }} />
+          <Text style={styles.headerTitle}>Track Bookings</Text>
         </View>
-        <View style={styles.loadingContainer}>
-          <CalendarCheckIcon size={56} color={Colors.textMuted} />
-          <Text style={styles.noBookingTitle}>Booking not found</Text>
-          <Text style={styles.noBookingSubtitle}>Please try again from your booking history</Text>
+        <View style={styles.centerContainer}>
+          <View style={styles.emptyIconBox}>
+            <CalendarCheckIcon size={48} color={Colors.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>No active bookings</Text>
+          <Text style={styles.emptySubtitle}>
+            Book a cleaning service and{'\n'}track it live from here
+          </Text>
+          <TouchableOpacity style={styles.browseButton} onPress={() => router.push('/(customer)/home')}>
+            <Text style={styles.browseButtonText}>Browse Services</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.historyLink}
+            onPress={() => router.push('/(customer)/booking-history')}
+          >
+            <ClockIcon size={14} color={Colors.textSecondary} />
+            <Text style={styles.historyLinkText}>View Booking History</Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     );
   }
 
+  // LIST STATE — multiple active bookings, let user pick
+  if (viewMode === 'list') {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Active Bookings</Text>
+        </View>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing.md }}>
+          <Text style={styles.listSubtitle}>
+            You have {activeBookings.length} active bookings. Tap one to track.
+          </Text>
+
+          {activeBookings.map((item) => {
+            const statusStyle = getStatusStyle(item.status);
+            return (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.bookingListCard}
+                onPress={() => handleSelectBooking(item.id)}
+              >
+                <View style={styles.bookingListLeft}>
+                  <View style={styles.bookingIdRow}>
+                    <Text style={styles.bookingListId}>#{item.id.slice(0, 8).toUpperCase()}</Text>
+                    <View style={[styles.listStatusBadge, { backgroundColor: statusStyle.bg }]}>
+                      <Text style={[styles.listStatusText, { color: statusStyle.text }]}>
+                        {formatStatus(item.status)}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.bookingListRow}>
+                    <LocationDotIcon size={12} color={Colors.textMuted} />
+                    <Text style={styles.bookingListAddress} numberOfLines={1}>
+                      {item.address}
+                    </Text>
+                  </View>
+                  <View style={styles.bookingListRow}>
+                    <Text style={styles.bookingListAmount}>₹{item.total_amount}</Text>
+                    <Text style={styles.bookingListDot}>•</Text>
+                    <Text style={styles.bookingListDate}>
+                      {new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    </Text>
+                  </View>
+                </View>
+                <ChevronRightIcon size={16} color={Colors.textMuted} />
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  // DETAIL STATE — showing one specific booking
   return (
     <SafeAreaView style={styles.container}>
 
-      {/* Header */}
+      {/* Header — only show back button if user came from list */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
-          <ArrowLeftIcon size={18} color={Colors.textPrimary} />
-        </TouchableOpacity>
+        {activeBookings.length > 1 ? (
+          <TouchableOpacity style={styles.backButton} onPress={handleBackToList}>
+            <ArrowLeftIcon size={18} color={Colors.textPrimary} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 38 }} />
+        )}
         <Text style={styles.headerTitle}>Tracking</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -124,7 +274,7 @@ export default function BookingTrackingScreen() {
             <EraserIcon size={48} color={Colors.primary} />
             <Text style={styles.waitingTitle}>Waiting for cleaner assignment</Text>
             <Text style={styles.waitingSubtitle}>We'll notify you once a cleaner is assigned to your booking</Text>
-            <TouchableOpacity style={styles.refreshButton} onPress={loadBookingDetails}>
+            <TouchableOpacity style={styles.refreshButton} onPress={() => loadBookingDetail(selectedBookingId)}>
               <Text style={styles.refreshText}>↻ Refresh</Text>
             </TouchableOpacity>
           </View>
@@ -167,7 +317,7 @@ export default function BookingTrackingScreen() {
             <CalendarCheckIcon size={16} color={Colors.textSecondary} />
             <Text style={styles.infoLabel}>Status</Text>
             <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>{booking?.status?.replace('_', ' ')}</Text>
+              <Text style={styles.statusText}>{formatStatus(booking?.status)}</Text>
             </View>
           </View>
         </View>
@@ -204,13 +354,123 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center', justifyContent: 'center',
   },
-  backIcon: { fontSize: 20, color: Colors.textPrimary },
   headerTitle: { fontSize: FontSize.lg, fontWeight: FontWeight.semibold, color: Colors.textPrimary },
-  loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md },
+
+  // Center container (for loading + empty)
+  centerContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.xl,
+    gap: Spacing.md,
+  },
   loadingText: { fontSize: FontSize.md, color: Colors.textSecondary },
-  noBookingIcon: { fontSize: 56 },
-  noBookingTitle: { fontSize: FontSize.xl, fontWeight: FontWeight.bold, color: Colors.textPrimary },
-  noBookingSubtitle: { fontSize: FontSize.md, color: Colors.textSecondary, textAlign: 'center', paddingHorizontal: Spacing.xl },
+
+  // Empty state
+  emptyIconBox: {
+    width: 88, height: 88,
+    backgroundColor: Colors.primaryLight,
+    borderRadius: 28,
+    alignItems: 'center', justifyContent: 'center',
+    marginBottom: Spacing.sm,
+  },
+  emptyTitle: {
+    fontSize: FontSize.xl,
+    fontWeight: FontWeight.bold,
+    color: Colors.textPrimary,
+  },
+  emptySubtitle: {
+    fontSize: FontSize.md,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+  },
+  browseButton: {
+    backgroundColor: Colors.primary,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.full,
+    marginTop: Spacing.sm,
+  },
+  browseButtonText: {
+    color: Colors.white,
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.semibold,
+  },
+  historyLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  historyLinkText: {
+    fontSize: FontSize.sm,
+    color: Colors.textSecondary,
+    fontWeight: FontWeight.medium,
+    textDecorationLine: 'underline',
+  },
+
+  // List view
+  listSubtitle: {
+    fontSize: FontSize.sm,
+    color: Colors.textSecondary,
+    marginBottom: Spacing.md,
+  },
+  bookingListCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...Shadow.sm,
+  },
+  bookingListLeft: { flex: 1, gap: 4 },
+  bookingIdRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    marginBottom: 2,
+  },
+  bookingListId: {
+    fontSize: FontSize.md,
+    fontWeight: FontWeight.bold,
+    color: Colors.textPrimary,
+  },
+  listStatusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: Radius.full,
+  },
+  listStatusText: {
+    fontSize: 10,
+    fontWeight: FontWeight.bold,
+    letterSpacing: 0.5,
+  },
+  bookingListRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  bookingListAddress: {
+    flex: 1,
+    fontSize: FontSize.sm,
+    color: Colors.textSecondary,
+  },
+  bookingListAmount: {
+    fontSize: FontSize.sm,
+    color: Colors.primary,
+    fontWeight: FontWeight.semibold,
+  },
+  bookingListDot: {
+    fontSize: FontSize.sm,
+    color: Colors.textMuted,
+  },
+  bookingListDate: {
+    fontSize: FontSize.sm,
+    color: Colors.textMuted,
+  },
 
   // Waiting for cleaner
   waitingCard: {
@@ -222,7 +482,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  waitingIcon: { fontSize: 48 },
   waitingTitle: {
     fontSize: FontSize.lg,
     fontWeight: FontWeight.bold,
@@ -261,12 +520,6 @@ const styles = StyleSheet.create({
   },
   cleanerLeft: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
   avatarContainer: { position: 'relative' },
-  avatarText: {
-    fontSize: 48, width: 64, height: 64,
-    backgroundColor: Colors.primaryLight,
-    borderRadius: Radius.full,
-    textAlign: 'center', lineHeight: 64,
-  },
   onlineDot: {
     position: 'absolute', bottom: 2, right: 2,
     width: 14, height: 14,
@@ -277,7 +530,6 @@ const styles = StyleSheet.create({
   cleanerInfo: { gap: 2 },
   cleanerName: { fontSize: FontSize.lg, fontWeight: FontWeight.bold, color: Colors.textPrimary },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  starIcon: { fontSize: 12 },
   ratingText: { fontSize: FontSize.sm, color: Colors.textSecondary, fontWeight: FontWeight.medium },
   dotSeparator: { color: Colors.textMuted, fontSize: FontSize.sm },
   jobsText: { fontSize: FontSize.sm, color: Colors.textSecondary },
@@ -338,7 +590,6 @@ const styles = StyleSheet.create({
     flex: 1, backgroundColor: Colors.primaryLight,
     alignItems: 'center', justifyContent: 'center', gap: Spacing.sm,
   },
-  mapIcon: { fontSize: 48 },
   mapText: { fontSize: FontSize.md, color: Colors.primary, fontWeight: FontWeight.semibold },
   mapSubText: { fontSize: FontSize.sm, color: Colors.textSecondary },
 });

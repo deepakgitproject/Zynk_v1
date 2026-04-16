@@ -51,7 +51,8 @@ export const setDefaultAddress = async (userId, addressId) => {
   const { error } = await supabase
     .from('addresses')
     .update({ is_default: true })
-    .eq('id', addressId);
+    .eq('id', addressId)
+    .eq('user_id', userId);
 
   if (error) return { success: false, error: error.message };
   return { success: true };

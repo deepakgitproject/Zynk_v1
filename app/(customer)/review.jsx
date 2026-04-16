@@ -33,11 +33,12 @@ export default function ReviewScreen() {
 
       if (error) throw error;
 
-      // Update booking status to COMPLETED
+      // Update booking status to COMPLETED — only if this booking belongs to the current user
       await supabase
         .from('bookings')
         .update({ status: 'COMPLETED' })
-        .eq('id', bookingId);
+        .eq('id', bookingId)
+        .eq('user_id', user.id);
 
       showPopup('success', 'Thank You!', 'Your review has been submitted.');
     } catch (error) {

@@ -134,7 +134,9 @@ const closePopup = () => {
       showPopup('warning', 'Invalid Age', 'You must be between 18 and 120 years old.');
       return;
     }
-    if (editProfile.email && !editProfile.email.includes('@')) {
+    // Proper email validation — requires: chars@chars.chars
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (editProfile.email && !emailRegex.test(editProfile.email.trim())) {
       showPopup('warning', 'Invalid Email', 'Please enter a valid email address.');
       return;
     }

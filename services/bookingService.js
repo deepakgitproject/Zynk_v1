@@ -100,4 +100,22 @@ export const fetchUserBookingsWithServices = async (userId) => {
   } catch (error) {
     return { success: false, error: error.message };
   }
+  
+};
+// Fetch ACTIVE bookings for a user (PENDING, ASSIGNED, IN_PROGRESS)
+// Used by the Track tab to show what the user currently has in-progress
+export const fetchActiveBookings = async (userId) => {
+  try {
+    const { data, error } = await supabase
+      .from('bookings')
+      .select('*')
+      .eq('user_id', userId)
+      .in('status', ['PENDING', 'ASSIGNED', 'IN_PROGRESS'])
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return { success: true, data: data || [] };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 };
