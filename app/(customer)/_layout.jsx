@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs } from 'expo-router';
 import { Colors } from '../../constants/theme';
 import { View, Text } from 'react-native';
@@ -33,6 +34,8 @@ function CartTabIcon({ color }) {
 }
 
 export default function CustomerLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
@@ -42,8 +45,9 @@ export default function CustomerLayout() {
         tabBarStyle: {
           backgroundColor: Colors.surface,
           borderTopColor: Colors.border,
-          height: 70,
-          paddingBottom: 16,
+          // Dynamic height: base 54px for icons/labels + phone's bottom safe area
+          height: 54 + insets.bottom,
+          paddingBottom: insets.bottom > 0 ? insets.bottom : 12,
           paddingTop: 4,
         },
         tabBarLabelStyle: {

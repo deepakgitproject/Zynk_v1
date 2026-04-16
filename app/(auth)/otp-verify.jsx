@@ -71,40 +71,52 @@ export default function OtpVerifyScreen() {
     }
 
     setLoading(true);
-    const result = await verifyOTP(email, enteredOtp);
-    setLoading(false);
 
-    if (result.success) {
+    try {
+      // Step 1: Verify the OTP
+      const result = await verifyOTP(email, enteredOtp);
+
+      if (!result.success) {
+        setLoading(false);
+        showPopup('error', 'Invalid Code', result.error || 'Verification code is incorrect. Please try again.');
+        return;
+      }
+
       const user = result.data.user;
       setUser(user);
 
-      // Create user profile if new user
+      // Step 2: Create user profile if new user
       await createUserProfile(user.id, email);
 
-      // Register for push notifications (lazy load to avoid Expo Go crash)
+      // Step 3: Register for push notifications (lazy load to avoid Expo Go crash)
       try {
         const { registerForPushNotifications } = await import('../../services/notificationService');
         await registerForPushNotifications(user.id);
       } catch (e) {
-        // Push notifications not available in Expo Go
+        console.error('Push notification registration failed:', e.message);
+        // Not critical — continue even if this fails
       }
 
-      // Check if user has filled profile (name exists)
+      // Step 4: Check if user has filled profile (name exists)
       const { data: profile } = await supabase
         .from('users')
         .select('name')
         .eq('id', user.id)
         .single();
 
+      // Step 5: Navigate — keep loading true so spinner shows until screen changes
       if (profile?.name) {
         // Returning user — skip profile setup
-        router.push('/(auth)/location-permission');
+        router.replace('/(auth)/location-permission');
       } else {
         // New user — collect profile info
-        router.push('/(auth)/profile-setup');
+        router.replace('/(auth)/profile-setup');
       }
-    } else {
-      showPopup('error', 'Invalid Code', result.error || 'Verification code is incorrect. Please try again.');
+      // Note: Don't setLoading(false) here — the component unmounts on navigation
+    } catch (e) {
+      console.error('OTP verification flow error:', e.message);
+      setLoading(false);
+      showPopup('error', 'Something went wrong', 'Please try again.');
     }
   };
 
