@@ -26,7 +26,7 @@ const useAddressStore = create((set, get) => ({
   },
 
   removeAddress: async (userId, addressId) => {
-    const result = await deleteAddress(addressId);
+    const result = await deleteAddress(userId, addressId);
     if (result.success) {
       await get().loadAddresses(userId);
     }

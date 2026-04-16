@@ -1,3 +1,4 @@
+import { supabase } from '../../services/supabase';
 import CustomPopup from '../../components/ui/CustomPopup';
 import { ArrowLeftIcon, LocationDotIcon, BoltIcon, CalendarDaysIcon, ShieldIcon } from '../../constants/Icons';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
@@ -42,6 +43,21 @@ export default function CheckoutScreen() {
     if (!selectedAddress?.full_address) {
       showPopup('warning', 'Address Required', 'Please select a delivery address from the cart screen.');
       return;
+    }
+
+    // Check if address pincode is serviceable
+    if (selectedAddress?.pincode) {
+      const { data } = await supabase
+        .from('serviceable_pincodes')
+        .select('pincode')
+        .eq('pincode', selectedAddress.pincode)
+        .eq('is_active', true)
+        .single();
+
+      if (!data) {
+        showPopup('warning', 'Not Available', 'Sorry, Zynkly is not available at pincode ' + selectedAddress.pincode + ' yet. Please choose a different address.');
+        return;
+      }
     }
 
     setLoading(true);
@@ -99,9 +115,10 @@ export default function CheckoutScreen() {
         showPopup('error', 'Booking Failed', result.error || 'Payment was successful but booking creation failed. Please contact support.');
       }
     } catch (error) {
-      // Payment cancelled or failed
-      if (error?.code !== 'PAYMENT_CANCELLED') {
-        showPopup('error', 'Payment Failed', error?.description || 'Something went wrong. Please try again.');
+      if (error?.code === 'PAYMENT_CANCELLED' || error?.description?.includes('cancelled') || error?.description?.includes('canceled')) {
+        showPopup('info', 'Payment Cancelled', 'You cancelled the payment. No charges were made.');
+      } else {
+        showPopup('error', 'Payment Failed', 'Something went wrong with the payment. Please try again.');
       }
     }
 

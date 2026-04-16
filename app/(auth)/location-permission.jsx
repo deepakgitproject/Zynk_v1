@@ -1,5 +1,6 @@
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Linking } from 'react-native';
+import * as Location from 'expo-location';
 import { LocationDotIcon, CheckIcon } from '../../constants/Icons';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
@@ -9,11 +10,21 @@ export default function LocationPermissionScreen() {
 
   const handleAllow = async () => {
     try {
-      // We will add real location logic in next step
-      // For now just navigate to home
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        router.replace('/(customer)/home');
+      } else {
+        Alert.alert(
+          'Location Permission Required',
+          'Please enable location access in your phone Settings to use this feature.',
+          [
+            { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            { text: 'Skip', onPress: () => router.replace('/(customer)/home') },
+          ]
+        );
+      }
+    } catch (e) {
       router.replace('/(customer)/home');
-    } catch (error) {
-      console.log('Notification load error:', e);
     }
   };
 

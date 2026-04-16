@@ -13,8 +13,9 @@ export default function CustomerLayout() {
         tabBarStyle: {
           backgroundColor: Colors.surface,
           borderTopColor: Colors.border,
-          height: 60,
-          paddingBottom: 8,
+          height: 70,
+          paddingBottom: 16,
+          paddingTop: 4,
         },
         tabBarLabelStyle: {
           fontSize: 11,
