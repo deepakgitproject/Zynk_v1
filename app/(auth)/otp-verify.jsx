@@ -69,7 +69,34 @@ export default function OtpVerifyScreen() {
       showPopup('warning', 'Invalid Code', 'Please enter the complete 6-digit verification code.');
       return;
     }
+    
 
+    //demo
+     // Demo account bypass — fixed OTP 123456 for Play Store testing
+    if (email === 'demo@zynkly.com' && enteredOtp === '123456') {
+      setLoading(true);
+      try {
+        // Sign in with demo account using Supabase admin-created user
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: 'demo@zynkly.com',
+          password: 'ZynklyDemo2026!',
+        });
+
+        if (error) {
+          setLoading(false);
+          showPopup('error', 'Demo Login Failed', 'Please contact support.');
+          return;
+        }
+
+        const user = data.user;
+        setUser(user);
+        router.replace('/(customer)/home');
+      } catch (e) {
+        setLoading(false);
+        showPopup('error', 'Something went wrong', 'Please try again.');
+      }
+      return;
+    }
     setLoading(true);
 
     try {
