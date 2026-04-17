@@ -9,6 +9,7 @@ const LABEL_OPTIONS = ['Home', 'Work', 'Other'];
 export default function AddressPicker({ visible, onClose, addresses, onSelect, onAdd, onDelete, onMakeDefault }) {
   const [mode, setMode] = useState('list'); // 'list' | 'manual'
   const [detecting, setDetecting] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
   const [editingId, setEditingId] = useState(null); // null = adding new, string = editing existing
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
@@ -144,11 +145,17 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   };
 
   const handleClose = () => {
+    // Prevent rapid back button causing modal to shake
+    if (isClosing) return;
+
     if (mode === 'manual') {
       setMode('list');
     } else {
+      setIsClosing(true);
       resetForm();
       onClose();
+      // Reset flag after modal close animation finishes
+      setTimeout(() => setIsClosing(false), 300);
     }
   };
 
