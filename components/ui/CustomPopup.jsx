@@ -31,7 +31,7 @@ const TYPE_CONFIG = {
   },
 };
 
-export default function CustomPopup({ visible, type = 'info', title, message, buttonText, onClose, onConfirm }) {
+export default function CustomPopup({ visible, type = 'info', title, message, buttonText, cancelButtonText, onClose, onConfirm }) {
   const config = TYPE_CONFIG[type] || TYPE_CONFIG.info;
 
   return (
@@ -54,7 +54,7 @@ export default function CustomPopup({ visible, type = 'info', title, message, bu
           {onConfirm ? (
             <View style={styles.buttonRow}>
               <TouchableOpacity style={styles.cancelButton} onPress={onClose}>
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>{cancelButtonText || 'Cancel'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[

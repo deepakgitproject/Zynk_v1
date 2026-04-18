@@ -55,9 +55,9 @@ export const registerForPushNotifications = async (userId) => {
 };
 
 // Send local notification (used when app is open)
-export const sendLocalNotification = async (title, body) => {
+export const sendLocalNotification = async (title, body, data = {}) => {
   await Notifications.scheduleNotificationAsync({
-    content: { title, body, sound: 'default' },
+    content: { title, body, sound: 'default', data },
     trigger: null,
   });
 };

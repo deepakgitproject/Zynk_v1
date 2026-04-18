@@ -1,12 +1,15 @@
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Linking } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native';
+import { useState } from 'react';
 import * as Location from 'expo-location';
 import { LocationDotIcon, CheckIcon } from '../../constants/Icons';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, FontSize, FontWeight, Spacing, Radius } from '../../constants/theme';
+import CustomPopup from '../../components/ui/CustomPopup';
 
 export default function LocationPermissionScreen() {
   const router = useRouter();
+  const [showSettingsPopup, setShowSettingsPopup] = useState(false);
 
   const handleAllow = async () => {
     try {
@@ -14,18 +17,20 @@ export default function LocationPermissionScreen() {
       if (status === 'granted') {
         router.replace('/(customer)/home');
       } else {
-        Alert.alert(
-          'Location Permission Required',
-          'Please enable location access in your phone Settings to use this feature.',
-          [
-            { text: 'Open Settings', onPress: () => Linking.openSettings() },
-            { text: 'Skip', onPress: () => router.replace('/(customer)/home') },
-          ]
-        );
+        setShowSettingsPopup(true);
       }
     } catch (e) {
       router.replace('/(customer)/home');
     }
+  };
+
+  const handleOpenSettings = () => {
+    setShowSettingsPopup(false);
+    Linking.openSettings();
+  };
+
+  const handleClosePopup = () => {
+    setShowSettingsPopup(false);
   };
 
   const handleSkip = () => {
@@ -83,6 +88,17 @@ export default function LocationPermissionScreen() {
         </Text>
 
       </View>
+
+      <CustomPopup
+        visible={showSettingsPopup}
+        type="warning"
+        title="Location Access Denied"
+        message="To find cleaners near you, please enable location permission in your phone settings."
+        buttonText="SETTINGS"
+        cancelButtonText="CLOSE"
+        onConfirm={handleOpenSettings}
+        onClose={handleClosePopup}
+      />
     </SafeAreaView>
   );
 }

@@ -1,14 +1,15 @@
-import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import 'react-native-url-polyfill/auto';
+import * as Notifications from 'expo-notifications';
 import useAuthStore from '../store/authStore';
 import { supabase } from '../services/supabase';
-import { sendLocalNotification } from '../services/notificationService';
-
+import { sendLocalNotification, registerForPushNotifications } from '../services/notificationService';
 export default function RootLayout() {
+  const router = useRouter();
   const initialize = useAuthStore(state => state.initialize);
   const user = useAuthStore(state => state.user);
 
@@ -16,10 +17,45 @@ export default function RootLayout() {
     initialize();
   }, []);
 
+  // Register for push notifications whenever a user is logged in
+  // This runs on every app open for returning users and also handles token rotation
+  useEffect(() => {
+    if (!user?.id) return;
+    registerForPushNotifications(user.id).catch((e) => {
+      console.log('Push registration skipped:', e?.message);
+    });
+  }, [user?.id]);
+
+  // Handle notification taps — navigate to the relevant booking
+  useEffect(() => {
+    // Case 1: App was already open (or backgrounded) and user tapped a notification
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data?.bookingId) {
+        router.push(`/(customer)/booking-detail?id=${data.bookingId}`);
+      }
+    });
+
+    // Case 2: App was killed and user tapped a notification to open it
+    // getLastNotificationResponseAsync returns the tap that opened the app (if any)
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      const data = response?.notification?.request?.content?.data;
+      if (data?.bookingId) {
+        // Small delay lets the router finish mounting before we push
+        setTimeout(() => {
+          router.push(`/(customer)/booking-detail?id=${data.bookingId}`);
+        }, 500);
+      }
+    });
+
+    return () => {
+      responseSubscription.remove();
+    };
+  }, []);
+
   // Listen for booking updates and send notifications
   useEffect(() => {
     if (!user) return;
-
     const channel = supabase
       .channel('booking-notifications')
       .on('postgres_changes',
@@ -32,7 +68,8 @@ export default function RootLayout() {
           if (updated.cleaner_id && !old.cleaner_id) {
             sendLocalNotification(
               'Cleaner Assigned!',
-              'A cleaner has been assigned to your booking. Check the tracking page for details.'
+              'A cleaner has been assigned to your booking. Check the tracking page for details.',
+              { bookingId: updated.id }
             );
           }
 
@@ -46,7 +83,7 @@ export default function RootLayout() {
             };
             const msg = messages[updated.status];
             if (msg && updated.status !== 'ASSIGNED') {
-              sendLocalNotification(`Booking ${updated.status}`, msg);
+              sendLocalNotification(`Booking ${updated.status}`, msg, { bookingId: updated.id });
             }
           }
         }

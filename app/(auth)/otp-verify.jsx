@@ -115,16 +115,10 @@ export default function OtpVerifyScreen() {
       // Step 2: Create user profile if new user
       await createUserProfile(user.id, email);
 
-      // Step 3: Register for push notifications (lazy load to avoid Expo Go crash)
-      try {
-        const { registerForPushNotifications } = await import('../../services/notificationService');
-        await registerForPushNotifications(user.id);
-      } catch (e) {
-        console.error('Push notification registration failed:', e.message);
-        // Not critical — continue even if this fails
-      }
+      // Note: Push notification registration is handled automatically
+      // by RootLayout whenever a user is set in the auth store.
 
-      // Step 4: Check if user has filled profile (name exists)
+      // Step 3: Check if user has filled profile (name exists)
       const { data: profile } = await supabase
         .from('users')
         .select('name')

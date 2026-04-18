@@ -24,6 +24,31 @@ const timeAgo = (dateStr) => {
   return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+// Helper: bucket notifications into Today / Yesterday / Earlier
+const groupByDate = (items) => {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+
+  const groups = { Today: [], Yesterday: [], Earlier: [] };
+
+  items.forEach((item) => {
+    // Items without a time (like static offers) go in Today
+    if (!item.time) {
+      groups.Today.push(item);
+      return;
+    }
+    const ts = new Date(item.time).getTime();
+    if (ts >= startOfToday) groups.Today.push(item);
+    else if (ts >= startOfYesterday) groups.Yesterday.push(item);
+    else groups.Earlier.push(item);
+  });
+
+  // Return only non-empty groups, in display order
+  return ['Today', 'Yesterday', 'Earlier']
+    .filter((label) => groups[label].length > 0)
+    .map((label) => ({ label, items: groups[label] }));
+};
 // Map booking status to notification info
 const statusMap = {
   PENDING: { title: 'Booking Placed', icon: 'calendar', color: Colors.primary },
@@ -155,28 +180,40 @@ export default function NotificationsScreen() {
             <Text style={styles.emptyText}>You'll see updates about your bookings and offers here.</Text>
           </View>
         ) : (
-          filtered.map((notif) => (
-            <View
-              key={notif.id}
-              style={[styles.notifCard, notif.isNew && styles.notifCardNew]}
-            >
-              <View style={[styles.notifIconBox, { backgroundColor: `${notif.iconColor}15` }]}>
-                {renderIcon(notif.icon, notif.iconColor)}
-              </View>
-              <View style={styles.notifContent}>
-                <View style={styles.notifTitleRow}>
-                  <Text style={styles.notifTitle}>{notif.title}</Text>
-                  {notif.isNew && (
-                    <View style={styles.newBadge}>
-                      <Text style={styles.newBadgeText}>NEW</Text>
+          groupByDate(filtered).map((group) => (
+            <View key={group.label}>
+              <Text style={styles.groupHeader}>{group.label.toUpperCase()}</Text>
+              {group.items.map((notif) => (
+                <TouchableOpacity
+                  key={notif.id}
+                  activeOpacity={0.7}
+                  style={[styles.notifCard, notif.isNew && styles.notifCardNew]}
+                  onPress={() => {
+                    if (notif.type === 'booking') {
+                      router.push(`/(customer)/booking-detail?id=${notif.id}`);
+                    }
+                    // Offers are static for now — no navigation
+                  }}
+                >
+                  <View style={[styles.notifIconBox, { backgroundColor: `${notif.iconColor}15` }]}>
+                    {renderIcon(notif.icon, notif.iconColor)}
+                  </View>
+                  <View style={styles.notifContent}>
+                    <View style={styles.notifTitleRow}>
+                      <Text style={styles.notifTitle}>{notif.title}</Text>
+                      {notif.isNew && (
+                        <View style={styles.newBadge}>
+                          <Text style={styles.newBadgeText}>NEW</Text>
+                        </View>
+                      )}
                     </View>
-                  )}
-                </View>
-                <Text style={styles.notifMessage} numberOfLines={2}>{notif.message}</Text>
-                {notif.time && (
-                  <Text style={styles.notifTime}>{timeAgo(notif.time)}</Text>
-                )}
-              </View>
+                    <Text style={styles.notifMessage} numberOfLines={2}>{notif.message}</Text>
+                    {notif.time && (
+                      <Text style={styles.notifTime}>{timeAgo(notif.time)}</Text>
+                    )}
+                  </View>
+                </TouchableOpacity>
+              ))}
             </View>
           ))
         )}
@@ -246,6 +283,16 @@ const styles = StyleSheet.create({
   // Scroll
   scrollContent: {
     paddingHorizontal: Spacing.md,
+  },
+
+  // Group header (TODAY / YESTERDAY / EARLIER)
+  groupHeader: {
+    fontSize: FontSize.xs,
+    color: Colors.textMuted,
+    fontWeight: FontWeight.semibold,
+    letterSpacing: 1,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
 
   // Notification Card

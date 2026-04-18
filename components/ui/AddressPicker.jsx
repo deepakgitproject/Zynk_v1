@@ -1,5 +1,5 @@
 import CustomPopup from './CustomPopup';
-import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Modal, TouchableOpacity, TextInput, FlatList, ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Keyboard, Linking } from 'react-native';
 import { useState, useRef } from 'react';
 import * as Location from 'expo-location';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
@@ -11,9 +11,11 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   const [detecting, setDetecting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
   const [editingId, setEditingId] = useState(null); // null = adding new, string = editing existing
-  const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
-  const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
-  const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+  const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '', onConfirm: null, buttonText: '', cancelButtonText: '' });
+  const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message, onConfirm: null, buttonText: '', cancelButtonText: '' });
+  const showConfirmPopup = (type, title, message, onConfirm, buttonText, cancelButtonText) =>
+    setPopup({ visible: true, type, title, message, onConfirm, buttonText, cancelButtonText });
+  const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '', onConfirm: null, buttonText: '', cancelButtonText: '' });
   
 
   // Form fields
@@ -64,7 +66,17 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        showPopup('warning', 'Permission Denied', 'Please allow location access to auto-detect your address.');
+        showConfirmPopup(
+          'warning',
+          'Location Access Denied',
+          'To auto-detect your address, please enable location permission in your phone settings.',
+          () => {
+            closePopup();
+            Linking.openSettings();
+          },
+          'SETTINGS',
+          'CLOSE'
+        );
         setDetecting(false);
         return;
       }
@@ -148,13 +160,20 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     // Prevent rapid back button causing modal to shake
     if (isClosing) return;
 
+    // Always dismiss keyboard FIRST to prevent layout fight during transition
+    Keyboard.dismiss();
+
     if (mode === 'manual') {
-      setMode('list');
+      // Small delay to let keyboard fully close before switching mode
+      setIsClosing(true);
+      setTimeout(() => {
+        setMode('list');
+        setIsClosing(false);
+      }, 150);
     } else {
       setIsClosing(true);
       resetForm();
       onClose();
-      // Reset flag after modal close animation finishes
       setTimeout(() => setIsClosing(false), 300);
     }
   };
@@ -163,9 +182,8 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     <>
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.overlay}
-        keyboardVerticalOffset={0}
       >
         <View style={styles.sheet}>
 
@@ -412,6 +430,9 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
       type={popup.type}
       title={popup.title}
       message={popup.message}
+      buttonText={popup.buttonText}
+      cancelButtonText={popup.cancelButtonText}
+      onConfirm={popup.onConfirm}
       onClose={closePopup}
     />
     </>
