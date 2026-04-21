@@ -166,11 +166,6 @@ const closePopup = () => {
     showPopup('success', 'Profile Updated', 'Your changes have been saved successfully.');
   };
 
-  const getGenderLabel = (value) => {
-    const option = GENDER_OPTIONS.find(o => o.value === value);
-    return option ? `${option.icon} ${option.label}` : 'Not set';
-  };
-
   const handleAvatarPress = () => {
     Alert.alert('Profile Picture', 'Choose an option', [
       { text: 'Take Photo', onPress: handleCamera },
@@ -196,7 +191,7 @@ const closePopup = () => {
     if (result.success) {
       setAvatarUrl(result.url);
     } else if (result.error !== 'Cancelled') {
-      Alert.alert('Error', result.error);
+      showPopup('error', 'Error', result.error);
     }
     setUploading(false);
   };
@@ -245,7 +240,7 @@ const closePopup = () => {
             </View>
           </TouchableOpacity>
           <Text style={styles.profileName}>{profile.name || 'Zynkly User'}</Text>
-          <Text style={styles.profilePhone}>{user?.email || ''}</Text>
+          <Text style={styles.profilePhone}>{formatPhone(user?.phone) || ''}</Text>
           <View style={styles.memberBadge}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <StarIcon size={13} color="#FFFFFF" />

@@ -28,12 +28,15 @@ export default function ProfileSetupScreen() {
   const [name, setName] = useState('');
   const [age, setAge] = useState('');
   const [gender, setGender] = useState('');
+  const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
   // Ref for Age input so Name's return key can jump to Age
   const ageInputRef = useRef(null);
+  // Ref for Phone input so Age's return key can jump to Phone
+  const phoneInputRef = useRef(null);
 
   const handleContinue = async () => {
     if (!name.trim()) {
@@ -48,11 +51,20 @@ export default function ProfileSetupScreen() {
       showPopup('warning', 'Invalid Age', 'You must be between 18 and 120 years old.');
       return;
     }
+    if (!phone.trim()) {
+      showPopup('warning', 'Phone Required', 'Please enter your phone number to continue.');
+      return;
+    }
+    if (!/^[6-9]\d{9}$/.test(phone.trim())) {
+      showPopup('warning', 'Invalid Phone', 'Please enter a valid 10-digit Indian mobile number.');
+      return;
+    }
 
     setLoading(true);
     const updateData = {
       name: name.trim(),
       gender,
+      phone: phone.trim(),
     };
     if (age) updateData.age = Number(age);
 
@@ -136,9 +148,30 @@ export default function ProfileSetupScreen() {
             onChangeText={setAge}
             keyboardType="number-pad"
             maxLength={3}
-            returnKeyType="done"
-            onSubmitEditing={handleContinue}
+            returnKeyType="next"
+            onSubmitEditing={() => phoneInputRef.current?.focus()}
+            blurOnSubmit={false}
           />
+        </View>
+
+        {/* Phone */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Phone Number <Text style={styles.required}>*</Text></Text>
+          <View style={styles.phoneInputWrapper}>
+            <Text style={styles.phonePrefix}>+91</Text>
+            <TextInput
+              ref={phoneInputRef}
+              style={styles.phoneInput}
+              placeholder="Enter your 10-digit mobile number"
+              placeholderTextColor={Colors.textMuted}
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="number-pad"
+              maxLength={10}
+              returnKeyType="done"
+              onSubmitEditing={handleContinue}
+            />
+          </View>
         </View>
 
         {/* Continue Button */}
@@ -221,6 +254,31 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     borderWidth: 1.5,
     borderColor: Colors.border,
+  },
+  phoneInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.surface,
+    borderRadius: Radius.lg,
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    paddingHorizontal: Spacing.md,
+  },
+  phonePrefix: {
+    fontSize: FontSize.md,
+    color: Colors.textPrimary,
+    fontWeight: FontWeight.semibold,
+    marginRight: Spacing.sm,
+    paddingRight: Spacing.sm,
+    borderRightWidth: 1,
+    borderRightColor: Colors.border,
+    paddingVertical: Spacing.md,
+  },
+  phoneInput: {
+    flex: 1,
+    fontSize: FontSize.md,
+    color: Colors.textPrimary,
+    paddingVertical: Spacing.md,
   },
   helperText: {
     fontSize: FontSize.xs,

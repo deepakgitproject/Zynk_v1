@@ -13,7 +13,7 @@ import useAuthStore from '../../store/authStore';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import { fetchServices } from '../../services/servicesCatalog';
 import { supabase } from '../../services/supabase';
-const CATEGORIES = ['All', 'Quick Service', 'Regular Cleaning'];
+const CATEGORIES = ['All', 'Room', 'Washroom', 'Kitchen', 'Utensil', 'Full Home'];
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -28,6 +28,16 @@ export default function HomeScreen() {
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+
+  // Rotating placeholder — cycles every 2s: "Search clean room" → "Search utensils" → "Search washroom"
+  const SEARCH_PLACEHOLDERS = ['clean room', 'utensils', 'washroom'];
+  const [placeholderIndex, setPlaceholderIndex] = useState(0);
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPlaceholderIndex((prev) => (prev + 1) % SEARCH_PLACEHOLDERS.length);
+    }, 2000);
+    return () => clearInterval(interval);
+  }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -101,7 +111,11 @@ const getLocation = async () => {
 };
 const filteredServices = useMemo(() => {
   return services.filter(s => {
-    const matchesCategory = activeCategory === 'All' || s.category === activeCategory;
+    // Hybrid matching: "All" shows everything, otherwise match by name OR category
+    const matchesCategory =
+      activeCategory === 'All' ||
+      s.name.toLowerCase().includes(activeCategory.toLowerCase()) ||
+      s.category === activeCategory;
     const matchesSearch = s.name.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesSearch;
   });
@@ -245,7 +259,7 @@ const filteredServices = useMemo(() => {
     <SearchIcon size={18} color={Colors.textMuted} />
     <TextInput
       style={styles.searchInput}
-      placeholder="Search services..."
+      placeholder={`Search "${SEARCH_PLACEHOLDERS[placeholderIndex]}"`}
       placeholderTextColor={Colors.textMuted}
       value={searchQuery}
       onChangeText={setSearchQuery}
@@ -277,12 +291,7 @@ const filteredServices = useMemo(() => {
             ))}
           </ScrollView>
 
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Our Services</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAllText}>See All</Text>
-            </TouchableOpacity>
-          </View>
+          <Text style={styles.sectionTitle}>Our Services</Text>
 
           {/* Loading State — show skeleton cards that match real service grid */}
           {loading && (
@@ -716,7 +725,7 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
   },
   servicePrice: {
-    fontSize: FontSize.sm,
+    fontSize: FontSize.md,
     color: Colors.primary,
     fontWeight: FontWeight.bold,
   },

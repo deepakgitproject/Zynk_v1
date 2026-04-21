@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, ClockIcon, CheckIcon, StarIcon } from '../../constants/Icons';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -60,7 +61,8 @@ export default function ServiceDetailScreen() {
         <Image
           source={imageUrl ? { uri: imageUrl } : require('../../assets/hero.jpg')}
           style={styles.serviceImage}
-          resizeMode="cover"
+          contentFit="cover"
+          transition={300}
         />
 
         <View style={styles.content}>

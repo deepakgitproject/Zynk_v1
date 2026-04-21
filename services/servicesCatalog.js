@@ -6,7 +6,7 @@ export const fetchServices = async () => {
     const { data, error } = await supabase
       .from('services')
       // Home screen only needs these fields — skip heavy 'description' and 'includes' JSON
-      .select('id, name, price, image_url, category, estimated_time, popular')
+      .select('id, name, price, description, image_url, category, estimated_time, includes, popular')
       .order('created_at', { ascending: true });
 
     if (error) throw error;

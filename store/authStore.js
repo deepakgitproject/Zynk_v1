@@ -17,8 +17,11 @@ const useAuthStore = create((set, get) => ({
 
   // Call this after uploading a new avatar
   setAvatarUrl: async (url) => {
-    set({ avatarUrl: url });
-    await AsyncStorage.setItem(AVATAR_KEY, url);
+    // Append timestamp to bust expo-image's cache, since the storage URL
+    // stays the same across uploads (filename is always {userId}/avatar.jpg)
+    const freshUrl = url ? `${url}?t=${Date.now()}` : url;
+    set({ avatarUrl: freshUrl });
+    if (freshUrl) await AsyncStorage.setItem(AVATAR_KEY, freshUrl);
   },
 
   // Load avatar from AsyncStorage
