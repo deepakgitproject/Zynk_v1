@@ -1,10 +1,11 @@
 import CustomPopup from '../../components/ui/CustomPopup';
 import { LocationDotIcon, BellIcon, SearchIcon, HouseIcon, RocketIcon } from '../../constants/Icons';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, RefreshControl, BackHandler, ToastAndroid, Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useState, useEffect, useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import * as Location from 'expo-location';
 import AddressPicker from '../../components/ui/AddressPicker';
 import SkeletonCard from '../../components/ui/SkeletonCard';
@@ -28,6 +29,27 @@ export default function HomeScreen() {
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message });
   const closePopup = () => setPopup({ visible: false, type: '', title: '', message: '' });
+
+  // Double-back to exit (Android)
+  const lastBackPress = useRef(0);
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+
+      const onBackPress = () => {
+        const now = Date.now();
+        if (now - lastBackPress.current < 2000) {
+          return false; // Allow default behavior (exit app)
+        }
+        lastBackPress.current = now;
+        ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+        return true; // Prevent default behavior
+      };
+
+      const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
+      return () => subscription.remove();
+    }, [])
+  );
 
   // Rotating placeholder — cycles every 2s: "Search clean room" → "Search utensils" → "Search washroom"
   const SEARCH_PLACEHOLDERS = ['clean room', 'utensils', 'washroom'];

@@ -107,7 +107,7 @@ export default function LoginScreen() {
             if (profile?.name) {
               router.replace('/(customer)/home');
             } else {
-              router.push('/(auth)/profile-setup');
+              router.replace('/(auth)/profile-setup');
             }
           }
         }

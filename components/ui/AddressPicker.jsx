@@ -10,6 +10,7 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   const [mode, setMode] = useState('list'); // 'list' | 'manual'
   const [detecting, setDetecting] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null); // null = adding new, string = editing existing
   const [popup, setPopup] = useState({ visible: false, type: '', title: '', message: '', onConfirm: null, buttonText: '', cancelButtonText: '' });
   const showPopup = (type, title, message) => setPopup({ visible: true, type, title, message, onConfirm: null, buttonText: '', cancelButtonText: '' });
@@ -107,6 +108,9 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
   };
 
   const handleSave = async () => {
+    // Guard against double-tap
+    if (isSubmitting) return;
+
     // Validation
     if (!houseNo.trim() && !street.trim()) {
         showPopup('warning', 'Missing Info', 'Please enter at least house number or street.');
@@ -120,7 +124,8 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
       showPopup('warning', 'Invalid Pincode', 'Please enter a valid 6-digit pincode.');
       return;
     }
-    
+
+    setIsSubmitting(true);
 
     const finalLabel = label === 'Other' ? (customLabel.trim() || 'Other') : label;
     const wasDefault = editingId ? addresses.find(a => a.id === editingId)?.is_default : false;
@@ -153,6 +158,8 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
     } catch (e) {
       console.error('Address save error:', e.message);
       showPopup('error', 'Something went wrong', 'Could not save address. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -414,8 +421,16 @@ export default function AddressPicker({ visible, onClose, addresses, onSelect, o
                 </View>
                 
                 {/* Save Button */}
-                <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-                  <Text style={styles.saveButtonText}>{editingId ? 'Update Address' : 'Save Address'}</Text>
+                <TouchableOpacity
+                  style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
+                  onPress={handleSave}
+                  disabled={isSubmitting}
+                >
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.saveButtonText}>{editingId ? 'Update Address' : 'Save Address'}</Text>
+                  )}
                 </TouchableOpacity>
 
                 <View style={{ height: Spacing.xxl }} />
@@ -752,6 +767,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     alignItems: 'center',
     marginTop: Spacing.lg,
+  },
+  saveButtonDisabled: {
+    opacity: 0.6,
   },
   saveButtonText: {
     color: '#FFFFFF',

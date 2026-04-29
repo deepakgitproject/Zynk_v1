@@ -80,7 +80,7 @@ export default function ProfileSetupScreen() {
       return;
     }
 
-    router.push('/(auth)/location-permission');
+    router.replace('/(auth)/location-permission');
   };
 
   return (

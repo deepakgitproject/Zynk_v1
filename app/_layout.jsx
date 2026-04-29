@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -8,13 +8,31 @@ import * as Notifications from 'expo-notifications';
 import useAuthStore from '../store/authStore';
 import { supabase } from '../services/supabase';
 import { sendLocalNotification, registerForPushNotifications } from '../services/notificationService';
+import { checkAppVersion } from '../services/versionCheck';
+import UpdateScreen from '../components/ui/UpdateScreen';
 export default function RootLayout() {
   const router = useRouter();
   const initialize = useAuthStore(state => state.initialize);
   const user = useAuthStore(state => state.user);
 
+  // Version check state — holds the result from checkAppVersion()
+  // Stays null if app is up-to-date or check failed (fail-open)
+  const [updateInfo, setUpdateInfo] = useState(null);
+  const [optionalDismissed, setOptionalDismissed] = useState(false);
+
   useEffect(() => {
     initialize();
+  }, []);
+
+  // Run version check silently in the background after app starts
+  // Fail-open: if this errors, user experiences app normally
+  useEffect(() => {
+    checkAppVersion().then((result) => {
+      if (result.status === 'mandatory_update' || result.status === 'optional_update') {
+        setUpdateInfo(result);
+      }
+      // 'up_to_date' and 'check_failed' → do nothing, user continues normally
+    });
   }, []);
 
   // Register for push notifications whenever a user is logged in
@@ -95,6 +113,11 @@ export default function RootLayout() {
     };
   }, [user]);
 
+  // Decide whether to show the update screen at all
+  const isMandatory = updateInfo?.status === 'mandatory_update';
+  const isOptional = updateInfo?.status === 'optional_update' && !optionalDismissed;
+  const showUpdateScreen = isMandatory || isOptional;
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
@@ -104,6 +127,18 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(customer)" />
         </Stack>
+
+        {/* Update Screen — overlays everything when an update is needed */}
+        {updateInfo && (
+          <UpdateScreen
+            visible={showUpdateScreen}
+            isMandatory={isMandatory}
+            currentVersion={updateInfo.currentVersion}
+            targetVersion={updateInfo.minVersion || updateInfo.latestVersion}
+            updateUrl={updateInfo.updateUrl}
+            onDismiss={() => setOptionalDismissed(true)}
+          />
+        )}
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Modal } from 'rea
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Colors, FontSize, FontWeight, Spacing, Radius, Shadow } from '../../constants/theme';
 import useCartStore from '../../store/cartStore';
 import useAddressStore from '../../store/addressStore';
@@ -12,15 +12,59 @@ import useAuthStore from '../../store/authStore';
 import { getConfig } from '../../services/configService';
 import CustomPopup from '../../components/ui/CustomPopup';
 import { hapticLight, hapticHeavy } from '../../utils/haptics';
+import TimeSpinner from '../../components/ui/TimeSpinner';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const TIME_SLOTS = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+const SLOT_BUFFER_MINUTES = 45;
+const OPENING_HOUR = 9;  // 9 AM
+const CLOSING_HOUR = 21; // 9 PM
+
+// Round a date UP to the next 30-minute mark
+const roundUpTo30 = (date) => {
+  const d = new Date(date);
+  const mins = d.getMinutes();
+  if (mins === 0 || mins === 30) return d;
+  const next = mins < 30 ? 30 : 60;
+  d.setMinutes(next, 0, 0);
+  return d;
+};
+
+// Compute the minimum selectable time for a given date
+const getMinTime = (date) => {
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
+  const opening = new Date(date);
+  opening.setHours(OPENING_HOUR, 0, 0, 0);
+
+  if (!isToday) return opening;
+
+  const buffered = new Date(now.getTime() + SLOT_BUFFER_MINUTES * 60 * 1000);
+  const rounded = roundUpTo30(buffered);
+  return rounded > opening ? rounded : opening;
+};
+
+// Compute the maximum selectable time for a given date
+const getMaxTime = (date) => {
+  const closing = new Date(date);
+  closing.setHours(CLOSING_HOUR, 0, 0, 0);
+  return closing;
+};
+
+// Check if a day has any bookable time left
+const hasSlotsAvailable = (date) => {
+  return getMinTime(date) < getMaxTime(date);
+};
 
 export default function CartScreen() {
   const router = useRouter();
   const [schedule, setSchedule] = useState('asap');
   const [convenienceFee, setConvenienceFee] = useState(0);
   const [scheduledDate, setScheduledDate] = useState(new Date());
-  const [selectedTime, setSelectedTime] = useState('10:00');
+  const [selectedDateTime, setSelectedDateTime] = useState(() => {
+    const d = new Date();
+    d.setHours(OPENING_HOUR, 0, 0, 0);
+    return d;
+  });
+  const [pendingTime, setPendingTime] = useState(null); // Temp time while picker is open
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [pickerStep, setPickerStep] = useState('date'); // 'date' | 'time'
 
@@ -49,26 +93,39 @@ export default function CartScreen() {
   const itemTotal = getTotalPrice();
   const grandTotal = itemTotal + convenienceFee;
 
-  // Generate next 14 days
-  const getNext14Days = () => {
-    return Array.from({ length: 14 }, (_, i) => {
+  // Generate next 14 days — skip today if no bookable slots remain
+  const selectableDays = useMemo(() => {
+    const days = [];
+    for (let i = 0; i < 14; i++) {
       const d = new Date();
       d.setDate(d.getDate() + i);
-      return d;
-    });
-  };
+      if (hasSlotsAvailable(d)) {
+        days.push(d);
+      }
+    }
+    return days;
+  }, []);
 
   const formatScheduledLabel = () => {
-    return scheduledDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ' • ' + selectedTime;
+    const dateStr = selectedDateTime.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    const timeStr = selectedDateTime.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true });
+    return dateStr + ' • ' + timeStr;
   };
 
   const handleDateSelect = (date) => {
     setScheduledDate(date);
+    // Set pending time to the earliest available slot for this date
+    const minTime = getMinTime(date);
+    const newDateTime = new Date(date);
+    newDateTime.setHours(minTime.getHours(), minTime.getMinutes(), 0, 0);
+    setPendingTime(newDateTime);
     setPickerStep('time');
   };
 
-  const handleTimeSelect = (time) => {
-    setSelectedTime(time);
+  const handleTimeConfirm = () => {
+    if (pendingTime) {
+      setSelectedDateTime(pendingTime);
+    }
     setShowDatePicker(false);
     setPickerStep('date');
   };
@@ -267,7 +324,7 @@ export default function CartScreen() {
               params: {
                 scheduleType: schedule,
                 scheduledAt: schedule === 'later'
-                  ? (() => { const d = new Date(scheduledDate); const [h, m] = selectedTime.split(':'); d.setHours(parseInt(h), parseInt(m)); return d.toISOString(); })()
+                  ? selectedDateTime.toISOString()
                   : null,
               }
             });
@@ -298,10 +355,10 @@ export default function CartScreen() {
                   {pickerStep === 'date' ? 'Select Date' : 'Select Time'}
                 </Text>
                 <Text style={styles.pickerSubtitle}>
-                  {pickerStep === 'date' ? 'Choose from next 14 days' : 'Choose a time slot'}
+                  {pickerStep === 'date' ? 'Choose from next 14 days' : 'Drag to pick a time'}
                 </Text>
               </View>
-              <TouchableOpacity style={styles.pickerCloseBtn} onPress={() => { setShowDatePicker(false); if (schedule === 'later' && !selectedTime) setSchedule('asap'); }}>
+              <TouchableOpacity style={styles.pickerCloseBtn} onPress={() => { setShowDatePicker(false); setPickerStep('date'); }}>
                 <Text style={styles.pickerCloseText}>✕</Text>
               </TouchableOpacity>
             </View>
@@ -316,9 +373,9 @@ export default function CartScreen() {
             {/* Date Grid */}
             {pickerStep === 'date' && (
               <View style={styles.dateGrid}>
-                {getNext14Days().map((d, i) => {
+                {selectableDays.map((d, i) => {
                   const isSelected = scheduledDate.toDateString() === d.toDateString();
-                  const isToday = i === 0;
+                  const isToday = d.toDateString() === new Date().toDateString();
                   return (
                     <TouchableOpacity
                       key={i}
@@ -340,28 +397,24 @@ export default function CartScreen() {
               </View>
             )}
 
-            {/* Time Grid */}
+            {/* Time Picker */}
             {pickerStep === 'time' && (
               <>
                 <Text style={styles.selectedDateLabel}>
                   {scheduledDate.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </Text>
-                <View style={styles.timeGrid}>
-                  {TIME_SLOTS.map((time) => {
-                    const isSelected = selectedTime === time;
-                    return (
-                      <TouchableOpacity
-                        key={time}
-                        style={[styles.timeCell, isSelected && styles.timeCellActive]}
-                        onPress={() => handleTimeSelect(time)}
-                      >
-                        <Text style={[styles.timeCellText, isSelected && styles.timeCellTextActive]}>
-                          {time}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                <View style={styles.timePickerContainer}>
+                  <TimeSpinner
+                    minTime={getMinTime(scheduledDate)}
+                    maxTime={getMaxTime(scheduledDate)}
+                    value={pendingTime || selectedDateTime}
+                    onChange={(date) => setPendingTime(date)}
+                  />
                 </View>
+                <TouchableOpacity style={styles.confirmTimeBtn} onPress={handleTimeConfirm}>
+                  <ClockIcon size={16} color={Colors.white} />
+                  <Text style={styles.confirmTimeBtnText}>Confirm Time</Text>
+                </TouchableOpacity>
                 <TouchableOpacity style={styles.backToDateBtn} onPress={() => setPickerStep('date')}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
                     <ArrowLeftIcon size={14} color={Colors.primary} />
@@ -489,13 +542,11 @@ const styles = StyleSheet.create({
   dateCellMonth: { fontSize: 8, color: Colors.textMuted },
   dateCellTextActive: { color: Colors.white },
 
-  // Time Grid
-  selectedDateLabel: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.textPrimary, marginBottom: Spacing.md },
-  timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm, marginBottom: Spacing.md },
-  timeCell: { paddingHorizontal: Spacing.md, paddingVertical: Spacing.sm, borderRadius: Radius.full, backgroundColor: Colors.background, borderWidth: 1, borderColor: Colors.border },
-  timeCellActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  timeCellText: { fontSize: FontSize.sm, color: Colors.textPrimary, fontWeight: FontWeight.medium },
-  timeCellTextActive: { color: Colors.white, fontWeight: FontWeight.semibold },
+  // Time Picker
+  selectedDateLabel: { fontSize: FontSize.md, fontWeight: FontWeight.semibold, color: Colors.textPrimary, marginBottom: Spacing.sm, textAlign: 'center' },
+  timePickerContainer: { height: 220, justifyContent: 'center', marginBottom: Spacing.md },
+  confirmTimeBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.sm, backgroundColor: Colors.primary, paddingVertical: Spacing.md, borderRadius: Radius.full, marginBottom: Spacing.sm },
+  confirmTimeBtnText: { color: Colors.white, fontSize: FontSize.md, fontWeight: FontWeight.semibold },
   backToDateBtn: { alignItems: 'center', paddingVertical: Spacing.sm },
   backToDateText: { fontSize: FontSize.sm, color: Colors.primary, fontWeight: FontWeight.medium },
 });
