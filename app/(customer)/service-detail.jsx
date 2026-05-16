@@ -71,15 +71,15 @@ export default function ServiceDetailScreen() {
           <View style={styles.titleRow}>
             <Text style={styles.serviceName}>{name}</Text>
             <View style={styles.ratingBadge}>
-              <Text style={styles.ratingIcon}>★</Text>
-              <Text style={styles.ratingText}>4.8</Text>
+              {/* <Text style={styles.ratingIcon}>★</Text>
+              <Text style={styles.ratingText}>4.8</Text> */}
             </View>
           </View>
 
           {/* Reviews Row */}
           <View style={styles.reviewsRow}>
-            <Text style={styles.reviewsText}>2.4k reviews</Text>
-            <Text style={styles.dot}>•</Text>
+            {/* <Text style={styles.reviewsText}>2.4k reviews</Text>
+            <Text style={styles.dot}>•</Text> */}
             <Text style={styles.certifiedText}>Certified Professional</Text>
           </View>
 

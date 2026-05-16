@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, CalendarCheckIcon, LocationDotIcon, CircleUserIcon, StarIcon, EraserIcon, MapPinIcon, ClockIcon, ChevronRightIcon } from '../../constants/Icons';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { useState, useEffect, useCallback } from 'react';
@@ -33,6 +33,7 @@ export default function BookingTrackingScreen() {
   const [selectedBookingId, setSelectedBookingId] = useState(paramBookingId || null);
   const [booking, setBooking] = useState(null);
   const [cleaner, setCleaner] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Re-fetch every time the tab is focused (so new bookings appear automatically)
   useFocusEffect(
@@ -42,26 +43,28 @@ export default function BookingTrackingScreen() {
         return;
       }
 
-      // If a specific bookingId was passed via params, jump straight to detail
-      if (paramBookingId) {
-        setSelectedBookingId(paramBookingId);
-        loadBookingDetail(paramBookingId);
-      } else {
-        loadActiveBookings();
-      }
+      // Always load ALL active bookings so the list & back button work correctly.
+      // If a specific bookingId was passed via params, also jump to its detail.
+      loadActiveBookings(paramBookingId || null);
     }, [user?.id, paramBookingId])
   );
 
-  // Real-time subscription for the currently-viewed booking
+  // Real-time subscription for ALL of this user's bookings
+  // Catches new bookings, cleaner assignments, and status changes instantly
   useEffect(() => {
-    if (!selectedBookingId) return;
+    if (!user?.id) return;
 
     const channel = supabase
-      .channel(`booking-${selectedBookingId}`)
+      .channel(`user-bookings-${user.id}`)
       .on('postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'bookings', filter: `id=eq.${selectedBookingId}` },
-        () => {
-          loadBookingDetail(selectedBookingId);
+        { event: '*', schema: 'public', table: 'bookings', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          // If we're viewing a specific booking's detail, refresh it
+          if (selectedBookingId && payload.new?.id === selectedBookingId) {
+            loadBookingDetail(selectedBookingId);
+          }
+          // Refresh the active bookings list silently (no loading spinner)
+          silentRefreshList();
         }
       )
       .subscribe();
@@ -69,10 +72,10 @@ export default function BookingTrackingScreen() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [selectedBookingId]);
+  }, [user?.id, selectedBookingId]);
 
   // Fetch user's active bookings (for list view or empty state)
-  const loadActiveBookings = async () => {
+  const loadActiveBookings = async (jumpToId = null) => {
     setViewMode('loading');
     const result = await fetchActiveBookings(user.id);
 
@@ -83,8 +86,13 @@ export default function BookingTrackingScreen() {
     }
 
     const bookings = result.data;
+    setActiveBookings(bookings); // Always store the full list (fixes back-button)
 
-    if (bookings.length === 0) {
+    if (jumpToId) {
+      // A specific booking was requested — show its detail
+      setSelectedBookingId(jumpToId);
+      loadBookingDetail(jumpToId);
+    } else if (bookings.length === 0) {
       setViewMode('empty');
     } else if (bookings.length === 1) {
       // Only one active — go straight to detail view
@@ -92,9 +100,30 @@ export default function BookingTrackingScreen() {
       loadBookingDetail(bookings[0].id);
     } else {
       // Multiple active — show the picker list
-      setActiveBookings(bookings);
       setViewMode('list');
     }
+  };
+
+  // Silent list refresh (no loading spinner) — used by real-time listener
+  const silentRefreshList = async () => {
+    const result = await fetchActiveBookings(user.id);
+    if (result.success) {
+      setActiveBookings(result.data);
+      if (result.data.length === 0 && viewMode === 'list') {
+        setViewMode('empty');
+      }
+    }
+  };
+
+  // Pull-to-refresh handler for the list view
+  const onRefreshList = async () => {
+    setRefreshing(true);
+    const result = await fetchActiveBookings(user.id);
+    if (result.success) {
+      setActiveBookings(result.data);
+      if (result.data.length === 0) setViewMode('empty');
+    }
+    setRefreshing(false);
   };
 
   // Fetch full details (booking + cleaner) for a specific booking
@@ -123,6 +152,8 @@ export default function BookingTrackingScreen() {
     setBooking(null);
     setCleaner(null);
     setSelectedBookingId(null);
+    // Clear URL param so re-focusing the tab doesn't jump back to detail
+    router.setParams({ bookingId: '' });
     loadActiveBookings();
   };
 
@@ -182,7 +213,13 @@ export default function BookingTrackingScreen() {
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Active Bookings</Text>
         </View>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: Spacing.md }}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: Spacing.md }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefreshList} colors={[Colors.primary]} tintColor={Colors.primary} />
+          }
+        >
           <Text style={styles.listSubtitle}>
             You have {activeBookings.length} active bookings. Tap one to track.
           </Text>

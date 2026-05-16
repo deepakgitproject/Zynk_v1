@@ -33,7 +33,7 @@ export const processRazorpayPayment = async ({ amount, description, user }) => {
             instruments: [
               {
                 method: 'upi',
-                flows: ['intent'],
+                flows: ['intent', 'collect'],
                 apps: ['google_pay', 'phonepe', 'paytm'],
               },
             ],

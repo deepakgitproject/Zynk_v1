@@ -255,7 +255,7 @@ const filteredServices = useMemo(() => {
               <HouseIcon size={48} color="rgba(255,255,255,0.25)" />
             </View>
           </View>
-          <View style={styles.heroStats}>
+          {/* <View style={styles.heroStats}>
             <View style={styles.heroStatItem}>
               <Text style={styles.heroStatNumber}>12+</Text>
               <Text style={styles.heroStatLabel}>services</Text>
@@ -270,7 +270,7 @@ const filteredServices = useMemo(() => {
               <Text style={styles.heroStatNumber}>500+</Text>
               <Text style={styles.heroStatLabel}>jobs done</Text>
             </View>
-          </View>
+          </View> */}
         </View>
 
         {/* Services Section */}

@@ -67,7 +67,7 @@ export default function BookingHistoryScreen() {
       <View style={styles.header}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => router.replace('/(customer)/profile')}
         >
           <ArrowLeftIcon size={18} color={Colors.textPrimary} />
         </TouchableOpacity>
@@ -171,7 +171,19 @@ export default function BookingHistoryScreen() {
                     <Text style={styles.bookingId}>
                       ID: {booking.id.slice(0, 8).toUpperCase()}
                     </Text>
-                    <TouchableOpacity
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      {!['COMPLETED', 'CANCELLED'].includes(booking.status) && (
+                        <TouchableOpacity
+                          style={styles.trackButton}
+                          onPress={() => router.push({
+                            pathname: '/(customer)/booking-tracking',
+                            params: { bookingId: booking.id }
+                          })}
+                        >
+                          <Text style={styles.trackText}>Track</Text>
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity
                         style={styles.detailsButton}
                         onPress={() => router.push({
                           pathname: '/(customer)/booking-detail',
@@ -180,6 +192,7 @@ export default function BookingHistoryScreen() {
                       >
                         <Text style={styles.detailsText}>Details</Text>
                       </TouchableOpacity>
+                    </View>
                   </View>
 
                 </View>
@@ -373,5 +386,16 @@ const styles = StyleSheet.create({
     fontSize: FontSize.sm,
     color: Colors.textSecondary,
     fontWeight: FontWeight.medium,
+  },
+  trackButton: {
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primary,
+  },
+  trackText: {
+    fontSize: FontSize.sm,
+    color: Colors.white,
+    fontWeight: FontWeight.semibold,
   },
 });

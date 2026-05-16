@@ -44,7 +44,7 @@ export default function PrivacyPolicyScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+        <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/(customer)/profile')}>
           <ArrowLeftIcon size={18} color={Colors.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Privacy Policy</Text>

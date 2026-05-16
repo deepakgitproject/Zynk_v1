@@ -52,8 +52,8 @@ const closePopup = () => {
   const [reviewCount, setReviewCount] = useState(0);
 
   // Profile fields
-  const [profile, setProfile] = useState({ name: '', age: '', gender: '', email: '' });
-  const [editProfile, setEditProfile] = useState({ name: '', age: '', gender: '', email: '' });
+  const [profile, setProfile] = useState({ name: '', age: '', gender: '', email: '', phone: '' });
+  const [editProfile, setEditProfile] = useState({ name: '', age: '', gender: '', email: '', phone: '' });
   const [showEditModal, setShowEditModal] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -84,7 +84,7 @@ const closePopup = () => {
 
     const { data, error } = await supabase
       .from('users')
-      .select('name, age, gender, email')
+      .select('name, age, gender, email, phone')
       .eq('id', user.id)
       .single();
 
@@ -100,6 +100,7 @@ const closePopup = () => {
         age: data.age ? String(data.age) : '',
         gender: data.gender || '',
         email: data.email || '',
+        phone: data.phone || '',
       };
       setProfile(p);
     }
@@ -240,7 +241,7 @@ const closePopup = () => {
             </View>
           </TouchableOpacity>
           <Text style={styles.profileName}>{profile.name || 'Zynkly User'}</Text>
-          <Text style={styles.profilePhone}>{formatPhone(user?.phone) || ''}</Text>
+          <Text style={styles.profilePhone}>{formatPhone(profile.phone) || ''}</Text>
           <View style={styles.memberBadge}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <StarIcon size={13} color="#FFFFFF" />
@@ -460,7 +461,7 @@ const closePopup = () => {
               {/* Phone (non-editable) */}
               <Text style={styles.modalLabel}>Phone Number</Text>
               <View style={styles.phoneDisabled}>
-                <Text style={styles.phoneDisabledText}>{user?.phone || ''}</Text>
+                <Text style={styles.phoneDisabledText}>{formatPhone(profile.phone) || ''}</Text>
                 <LockIcon size={16} color={Colors.textMuted} />
               </View>
               <Text style={styles.phoneHint}>Phone number cannot be changed</Text>

@@ -16,6 +16,8 @@ const useBookingStore = create((set, get) => ({
         currentBooking: result.data,
         isLoading: false,
       });
+      // Immediately sync local bookings list with Supabase
+      get().loadUserBookings(result.data.user_id);
     } else {
       set({ error: result.error, isLoading: false });
     }

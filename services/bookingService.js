@@ -70,7 +70,7 @@ export const generateOTP = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
 };
 
-// Fetch bookings with service details
+// Fetch bookings with service details (single query instead of N+1)
 export const fetchUserBookingsWithServices = async (userId) => {
   try {
     const { data: bookings, error } = await supabase
@@ -81,27 +81,38 @@ export const fetchUserBookingsWithServices = async (userId) => {
 
     if (error) throw error;
 
-    // Fetch service names for each booking
-    const bookingsWithServices = await Promise.all(
-      bookings.map(async (booking) => {
-        const { data: services } = await supabase
-          .from('services')
-          .select('name, price')
-          .in('id', booking.service_ids || []);
+    // Collect all unique service IDs across every booking
+    const allServiceIds = [...new Set(
+      bookings.flatMap(b => b.service_ids || [])
+    )];
 
-        return {
-          ...booking,
-          services: services || [],
-        };
-      })
-    );
+    // Single query for ALL services at once
+    let servicesMap = {};
+    if (allServiceIds.length > 0) {
+      const { data: services } = await supabase
+        .from('services')
+        .select('id, name, price')
+        .in('id', allServiceIds);
+
+      if (services) {
+        services.forEach(s => { servicesMap[s.id] = s; });
+      }
+    }
+
+    // Map services back to each booking in memory
+    const bookingsWithServices = bookings.map(booking => ({
+      ...booking,
+      services: (booking.service_ids || [])
+        .map(id => servicesMap[id])
+        .filter(Boolean),
+    }));
 
     return { success: true, data: bookingsWithServices };
   } catch (error) {
     return { success: false, error: error.message };
   }
-  
 };
+
 // Fetch ACTIVE bookings for a user (PENDING, ASSIGNED, IN_PROGRESS)
 // Used by the Track tab to show what the user currently has in-progress
 export const fetchActiveBookings = async (userId) => {
